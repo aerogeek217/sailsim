@@ -4,12 +4,12 @@ const v = x => ({ value: x });
 export const U = {
   uTime: v(0), uSunDir: v(new THREE.Vector3(.4, .7, .5)), uSun: v(new THREE.Vector3(1.5, 1.4, 1.3)), uSkyUp: v(new THREE.Vector3(.2, .3, .5)), uGnd: v(new THREE.Vector3(.08, .1, .05)), uBody: v(new THREE.Vector3(.01, .03, .025)),
   uPano: v(null), uCam: v(new THREE.Vector3()), uHazeK: v(1 / 5200),
-  uGust: v(null), uShel: v(null), uG: v(new THREE.Vector4(0, 0, 200, 5)), uG2: v(new THREE.Vector4(0, 0, .4, 10)), uWindV: v(new THREE.Vector2(1, 0)),
+  uGust: v(null), uShel: v(null), uWv: v(null), uG: v(new THREE.Vector4(0, 0, 200, 5)), uG2: v(new THREE.Vector4(0, 0, .4, 10)), uWindV: v(new THREE.Vector2(1, 0)),
   uSh: v(null), uShM: v(new THREE.Matrix4()), uShOn: v(0), uCloudOff: v(new THREE.Vector2()), uSdf: v(null), uCloud: v(null), uUnder: v(1),
 };
 export const GLSL = /* glsl */`
 #define PI 3.14159265
-uniform float uTime,uHazeK,uShOn,uUnder; uniform vec3 uSunDir,uSun,uSkyUp,uGnd,uBody,uCam; uniform sampler2D uPano,uGust,uShel,uSh,uSdf,uCloud; uniform vec4 uG,uG2; uniform vec2 uWindV,uCloudOff; uniform mat4 uShM;
+uniform float uTime,uHazeK,uShOn,uUnder; uniform vec3 uSunDir,uSun,uSkyUp,uGnd,uBody,uCam; uniform sampler2D uPano,uGust,uShel,uWv,uSh,uSdf,uCloud; uniform vec4 uG,uG2; uniform vec2 uWindV,uCloudOff; uniform mat4 uShM;
 float hash12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec2 hash22(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
 float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash12(i),hash12(i+vec2(1,0)),f.x),mix(hash12(i+vec2(0,1)),hash12(i+vec2(1,1)),f.x),f.y);}
@@ -24,6 +24,7 @@ float cloudShade(vec3 wp){vec2 q=(wp.xz+uSunDir.xz/max(.15,uSunDir.y)*(1150.-wp.
 float statShadow(vec3 wp){if(uShOn<.5)return 1.;vec4 s=uShM*vec4(wp,1.);vec3 q=s.xyz/s.w*.5+.5;if(q.x<.002||q.y<.002||q.x>.998||q.y>.998||q.z>1.)return 1.;vec2 tx=1./vec2(textureSize(uSh,0));float a=hash12(gl_FragCoord.xy)*6.283,c=cos(a),n=sin(a),r=0.;mat2 m=mat2(c,n,-n,c);
  r+=step(q.z-.0009,textureLod(uSh,q.xy+m*vec2(.5,.2)*tx*1.6,0.).r);r+=step(q.z-.0009,textureLod(uSh,q.xy+m*vec2(-.3,.6)*tx*1.6,0.).r);r+=step(q.z-.0009,textureLod(uSh,q.xy+m*vec2(-.6,-.3)*tx*1.6,0.).r);r+=step(q.z-.0009,textureLod(uSh,q.xy+m*vec2(.25,-.7)*tx*1.6,0.).r);return r*.25;}
 vec3 ambient(vec3 n){return mix(uGnd,uSkyUp,n.y*.5+.5);}
+float wavH(vec2 p){return texture2D(uWv,p/113.).x*texture2D(uShel,(p-vec2(-344.,-424.))/vec2(768.,1008.)).g;}
 vec3 under(vec3 c,float y){if(y>=0.||uUnder<.5)return c;vec3 t=exp(y*vec3(3.4,1.9,2.5)*1.25);return mix(uBody,c*vec3(.8,.92,.78),t);}
 `;
 export const sdfTexture = lake => { const d = new Float32Array(305 * 401); for (let i = 0; i < d.length; i++) d[i] = lake.sdf ? lake_raw(lake, i) : 0; const t = new THREE.DataTexture(half(d), 305, 401, THREE.RedFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };

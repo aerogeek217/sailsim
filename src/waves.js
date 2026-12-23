@@ -4,9 +4,9 @@ import { rng } from './wind.js';
 export const TILE = 113, G = 9.81, NW = 48;
 export class Waves {
   constructor() {
-    const r = rng(5), c = [], seen = new Set(), R = 14, D = 18; this.bigger = 1;
+    const r = rng(5), c = [], seen = new Set(), R = 15, D = 18, L0 = 22, L1 = .95; this.bigger = 1;
     for (let i = 0; i < R; i++) {
-      const l0 = 14 * Math.pow(0.95 / 14, i / (R - 1)), l1 = 14 * Math.pow(0.95 / 14, (i + 1) / (R - 1)), w0 = Math.sqrt(6.283 * G / (l0 * Math.pow(l0 / l1, .5))), w1 = Math.sqrt(6.283 * G / (l1 * Math.pow(l0 / l1, .5)));
+      const l0 = L0 * Math.pow(L1 / L0, i / (R - 1)), l1 = L0 * Math.pow(L1 / L0, (i + 1) / (R - 1)), w0 = Math.sqrt(6.283 * G / (l0 * Math.pow(l0 / l1, .5))), w1 = Math.sqrt(6.283 * G / (l1 * Math.pow(l0 / l1, .5)));
       for (let j = 0; j < D; j++) {
         const l = l0 * Math.pow(l1 / l0, (r() - .5) * .9), th = (j + r() * .9) / D * 6.2832, n = TILE / l; let a = Math.round(n * Math.cos(th)), b = Math.round(n * Math.sin(th)); if (!a && !b) a = 1;
         const key = a + ',' + b; if (seen.has(key)) continue; seen.add(key);
@@ -17,8 +17,9 @@ export class Waves {
     this.c = c; this.D = D; this.act = []; this.tick = 0; this.hs = 0; this.data = new Float32Array(NW * 4);
   }
   target(U, dirFrom) {
-    const F = 600 * this.bigger, a = dirFrom * Math.PI / 180, wx = -Math.sin(a), wz = Math.cos(a); U = Math.max(0.4, U);
-    const X = G * F / (U * U), hs = 0.0016 * Math.sqrt(X) * U * U / G * Math.min(1, U / 2.2), wp = 6.2832 / (0.286 * Math.cbrt(X) * U / G); this.hsT = hs; this.wp = wp;
+    const F = 600 * this.bigger, a = dirFrom * Math.PI / 180, wx = -Math.sin(a), wz = Math.cos(a); U = Math.max(0.4, U * 1.165); // the growth curves want the wind at 10 m; ours is at 3 m
+    // the bigger settings are a little steeper than waves that have settled, like chop on a shallow bay
+    const X = G * F / (U * U), wp = 6.2832 / (0.286 * Math.cbrt(X) * U / G), hs = Math.min(.062 * 6.2832 * G / (wp * wp), 0.0016 * Math.sqrt(X) * U * U / G * Math.min(1, U / 2.2) * (1 + .3 * Math.log10(this.bigger))); this.hsT = hs; this.wp = wp;
     let e = 0; for (const q of this.c) {
       const c = q.dx * wx + q.dz * wz, s = q.w <= wp ? .07 : .09, pk = Math.pow(3.3, Math.exp(-((q.w - wp) ** 2) / (2 * s * s * wp * wp)));
       const S = Math.pow(q.w, -5) * Math.exp(-1.25 * Math.pow(wp / q.w, 4)) * pk, Dn = c > 0 ? Math.pow(c, q.w < 1.4 * wp ? 5 : 2.6) : 0; q.e = S * q.dw * Dn; e += q.e;
@@ -30,7 +31,8 @@ export class Waves {
     this.tick -= dt; const first = !this.act.length; if (this.tick <= 0) { this.tick = .5; this.target(U, dir); }
     const r = first ? 1 : 1 - Math.exp(-dt / 7); let e = 0;
     for (const q of this.c) { q.ph += q.w * dt; if (q.ph > 6.283185) q.ph -= 6.283185; q.a += (q.at - q.a) * r; e += q.a * q.a / 2; }
-    this.hs = 4 * Math.sqrt(e);
+    // how sharp the crests are, leaving out ripples much shorter than the main waves: used to decide where they break
+    this.kb = 5 * this.wp * this.wp / G; let m = 0; for (const q of this.act) { const g = q.a * q.k * Math.exp(-((q.k / this.kb) ** 2)); m += g * g / 2; } this.mb = Math.sqrt(m) || 1e-6; this.hs = 4 * Math.sqrt(e);
     if (this.tick === .5 || first) this.act = this.c.slice().sort((a, b) => b.a - a.a).slice(0, NW);
     const d = this.data; for (let i = 0; i < NW; i++) { const q = this.act[i]; d[4 * i] = q.kx; d[4 * i + 1] = q.kz; d[4 * i + 2] = q.a; d[4 * i + 3] = q.ph; }
   }

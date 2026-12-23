@@ -13,6 +13,7 @@
     "test:trim": "node tools/test_trim.mjs",
     "test:arm": "node tools/test_arm_motion.mjs",
     "test:air": "node tools/test_air.mjs",
+    "test:waves": "node tools/test_waves.mjs",
     "test:helm": "node tools/test_helm.mjs",
     "test:capsize": "node tools/test_capsize.mjs 6",
     "test:page": "node tools/live.mjs plain",

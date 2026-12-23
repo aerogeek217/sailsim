@@ -37,4 +37,4 @@ void main(){vec3 N=normalize(vN)*(gl_FrontFacing?1.:-1.);vec3 V=normalize(uCam-v
  nl=nl*.6+.4*max(-dot(N,uSunDir),0.)+.15;
 #endif
  float gd=mix(.72,1.,smoothstep(-.2,1.6,vN.y+.5));vec3 col=c*(uSun*nl*sd+ambient(N)*gd*1.05);if(gl>.5){vec3 R=reflect(-V,N);float F=.04+.96*pow(1.-max(dot(N,V),0.),5.);col+=F*skyDir(vec3(R.x,abs(R.y),R.z),3.)*.8;vec3 H=normalize(V+uSunDir);col+=uSun*pow(max(dot(N,H),0.),180.)*3.*sd;}
- col=under(col,vW.y);gl_FragColor=vec4(haze(col,vW),1.);}`, { uFlag: { value: 4 } }, { side: THREE.DoubleSide, ...o });
+ col=under(col,vW.y-wavH(vW.xz));gl_FragColor=vec4(haze(col,vW),1.);}`, { uFlag: { value: 4 } }, { side: THREE.DoubleSide, ...o });

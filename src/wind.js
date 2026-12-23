@@ -19,7 +19,7 @@ function tileNoise(seed, base) {
 const CELLS = 6;                                                                // gust cells across one noise tile
 export const SG = { x0: -340, z0: -420, st: 8, nx: 96, nz: 126 };              // shelter grid
 export class Wind {
-  constructor(lake) {
+  constructor(lake) { this.wavePow = 1;
     this.lake = lake; this.dir = 300; this.speed = 5; this.gust = 0.4; this.shift = 10; this.period = 22;
     this.nA = tileNoise(11, CELLS); this.nB = tileNoise(29, CELLS);
     this.ox = 0; this.oz = 0; this.t = 0; this.slow = 0;
@@ -62,10 +62,12 @@ export class Wind {
     if (this.row >= 0) { for (let k = 0; k < 6 && this.row < SG.nz; k++) this.computeShelterRow(this.row++, this.rowDir, this.shelN); if (this.row >= SG.nz) { [this.shelT, this.shelN] = [this.shelN, this.shelT]; this.shDir = this.rowDir; this.row = -1; this.fade = 1.2; } }
     if (this.fade > 0) { const k = Math.min(1, dt * 4), a = this.shel, b = this.shelT; for (let i = 0; i < a.length; i++) a[i] += (b[i] - a[i]) * k; this.fade -= dt; this.shelVersion++; }
   }
+  // with the bigger-water settings the waves arrive from farther off, so they don't die away so much near the upwind shore
+  set bigger(v) { this.wavePow = 1 / (1 + .5 * Math.log2(v)); this.shelVersion++; }
   shelter(x, z, o) {
     const G = SG, fx = Math.max(0, Math.min(G.nx - 1.001, (x - G.x0) / G.st)), fz = Math.max(0, Math.min(G.nz - 1.001, (z - G.z0) / G.st)), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, a = this.shel, n = G.nx;
     const q = c => (a[(j * n + i) * 3 + c] * (1 - u) + a[(j * n + i + 1) * 3 + c] * u) * (1 - v) + (a[((j + 1) * n + i) * 3 + c] * (1 - u) + a[((j + 1) * n + i + 1) * 3 + c] * u) * v;
-    const s = this.treeShelter; o[0] = 1 + (q(0) - 1) * s; o[1] = q(1); o[2] = q(2) * s; return o;
+    const s = this.treeShelter; o[0] = 1 + (q(0) - 1) * s; o[1] = this.wavePow === 1 ? q(1) : Math.pow(q(1), this.wavePow); o[2] = q(2) * s; return o;
   }
   // gust signal at a place, about -1..1 (the water shader repeats this formula)
   gustN(x, z) { const T = this.tile, u = x / T - this.ox, v = z / T - this.oz; return 0.72 * this.noise(this.nA, u, v) + 0.45 * this.noise(this.nA, u * 2.63 + this.ox * 0.4 + .37, v * 2.63 + this.oz * 0.4 + .11); }
