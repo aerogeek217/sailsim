@@ -15,13 +15,15 @@ export const hull = {
   deck: x => { const t = (x + 2.095) / 4.19; return .283 + .092 * Math.pow(Math.max(0, (t - .35) / .65), 1.7) - .030 * Math.pow(Math.max(0, (.45 - t) / .45), 1.5); },   // edge of the deck
   top: (x, z) => { const b = Math.max(.012, hull.beam(x)), q = Math.min(1, Math.abs(z) / b); return hull.deck(x) + .055 * Math.pow(b / .62, 1.3) * (1 - q * q); },           // crowned deck surface
 };
-const VOX = []; {
-  const nx = 13, dx = 4.19 / nx;
+const voxels = (nx, nz) => {
+  const VOX = [], dx = 4.19 / nx;
   for (let i = 0; i < nx; i++) {
-    const x = -2.095 + (i + .5) * dx, b = hull.beam(x), c = hull.chine(x), k = hull.keel(x), cy = hull.chineY(x), d = hull.deck(x), w = (b + c), nz = 5;
+    const x = -2.095 + (i + .5) * dx, b = hull.beam(x), c = hull.chine(x), k = hull.keel(x), cy = hull.chineY(x), d = hull.deck(x), w = (b + c);
     for (let j = 0; j < nz; j++) { const z = ((j + .5) / nz * 2 - 1) * (b * .96), bot = Math.abs(z) < c ? k + (cy - k) * Math.pow(Math.abs(z) / c, 1.25) : cy + (Math.abs(z) - c) / Math.max(.01, b - c) * .12, n = 3, h = (hull.top(x, z) - bot) / n; for (let l = 0; l < n; l++) VOX.push([x, bot + (l + .5) * h, z, dx * (2 * b * .96 / nz) * h, h, l === 0 ? 1 : 0, i]); }
   }
-}
+  VOX.nx = nx; VOX.nz = nz; return VOX;
+};
+const FULL = voxels(13, 5), LITE = voxels(7, 3);
 // ---- coefficients ----
 const CLt = [[0, 0], [2, .07], [4, .20], [7, .46], [10, .70], [14, .97], [18, 1.15], [22, 1.25], [26, 1.25], [30, 1.19], [40, 1.04], [50, .90], [60, .72], [75, .39], [90, 0]];
 const CDt = [[0, .13], [3, .12], [6, .13], [10, .175], [14, .235], [18, .30], [22, .37], [26, .44], [30, .53], [40, .75], [50, .93], [60, 1.06], [75, 1.20], [90, 1.26]];
@@ -50,7 +52,7 @@ const cp = a => a < 25 ? .33 + .05 * a / 25 : .38 + .11 * clamp((a - 25) / 65, 0
 
 export class Boat {
   constructor(env, o = {}) {
-    this.env = env; this.mHull = 74; this.crewKg = o.crewKg || 78; this.p = [0, .0, 0]; this.q = [1, 0, 0, 0]; this.v = [0, 0, 0]; this.w = [0, 0, 0];
+    this.env = env; this.vox = o.lite ? LITE : FULL; this.draft = new Float64Array(this.vox.nx); this.mHull = 74; this.crewKg = o.crewKg || 78; this.p = [0, .0, 0]; this.q = [1, 0, 0, 0]; this.v = [0, 0, 0]; this.w = [0, 0, 0];
     this.tiller = 0; this.tillerCmd = 0; this.sheet = 30; this.sheetCmd = 30; this.board = 1; this.boardCmd = 1; this.boom = 0; this.boomV = 0; this.fill = 0; this.load = 0;
     this.crew = { z: 0, x: -.45, lean: 0, side: 1, est: 0, cmd: 0 }; this.state = 'sail'; this.tState = 0; this.righting = false; this.F = {}; this.autoTrim = false; this.t = 0; this.splash = 0; this.aground = 0; this.strip = STRIP.map(() => ({ a: 0, v: 0, f: [0, 0, 0] })); this.awS = [0, 0, 0]; this.dist = 0;
     this._s = [0, 0, 0, 0, 0, 0]; this._w = [0, 0, 0, 0]; this._c = [0, 0]; this.sh = [1, 1, 0]; this.col = new Float64Array(13 * 5 * 6); this.R = new Float64Array(9);
@@ -76,12 +78,12 @@ export class Boat {
     const heel = this.heel, sail = this.state === 'sail';
     // --- water under the hull ---
     env.wind.shelter(p[0], p[2], this.sh); const ws = this.sh[1]; this.waveScale = ws;
-    let sub = 0, tot = 0, bowSub = 0, wx = 0, wz = 0, n = 0; const kD = 2300, draft = new Float64Array(13);
+    let sub = 0, tot = 0, bowSub = 0, wx = 0, wz = 0, n = 0; const kD = 2300, VOX = this.vox, nX = VOX.nx, dX = 4.19 / nX, draft = this.draft.fill(0);
     let last = -1, lx = 0, lz = 0;
     for (let i = 0; i < VOX.length; i++) {
       const q = VOX[i], W0 = p[0] + R[0] * q[0] + R[1] * q[1] + R[2] * q[2], W1 = p[1] + R[3] * q[0] + R[4] * q[1] + R[5] * q[2], W2 = p[2] + R[6] * q[0] + R[7] * q[1] + R[8] * q[2];
       if (last < 0 || Math.abs(W0 - lx) + Math.abs(W2 - lz) > .06) { waves.sample(W0, W2, ws, S); if (env.wake) S[0] += env.wake(W0, W2, this); lx = W0; lz = W2; last = i; }
-      const h = q[4], s = clamp((S[0] - W1) / h + .5, 0, 1); tot += q[3]; if (s <= 0) continue; sub += s * q[3]; wx += S[3] * s; wz += S[5] * s; n += s; draft[q[6]] += s * h / 5;
+      const h = q[4], s = clamp((S[0] - W1) / h + .5, 0, 1); tot += q[3]; if (s <= 0) continue; sub += s * q[3]; wx += S[3] * s; wz += S[5] * s; n += s; draft[q[6]] += s * h / VOX.nz;
       const f = RHO * G * q[3] * s, nx = -S[1], nz = -S[2]; const fb = inv(f * nx, f, f * nz);
       // vertical damping, stronger when slamming down
       const ry = q[1] - CG[1], rx = q[0] - CG[0], vy = vb[1] + w[2] * rx - w[0] * q[2], wv = R[1] * S[3] + R[4] * S[4] + R[7] * S[5]; const rel = vy - wv; if (q[5]) { const A = q[3] / h; fb[1] -= A * s * rel * (kD / 3.6 + 380 * Math.abs(rel)); if (q[0] > .9 && rel < -.35) bowSub += s * -rel * A; }
@@ -94,7 +96,7 @@ export class Boat {
     add(-Math.sign(u) * RT, 0, 0, 0, .06, 0); this.F.drag = RT;
     const uu = Math.max(0, u), pl = clamp((uu - 2.1) / 2.2, 0, 1); const lift = Math.min(.55 * W, 26 * uu * uu * pl) * Math.min(1, wet) * upr; add(0, lift, 0, -.05 + .4 * pl, 0, 0); this.plane = pl;
     Mz += upr * 62 * Math.exp(-(((uu - 2.7) / .8) ** 2));                 // bow lifts climbing its own wave
-    for (let i = 0; i < 13; i++) { const x = -2.095 + (i + .5) * .3223, d = draft[i]; if (d < .002) continue; const vz = sway - w[1] * (x - CG[0]); add(0, 0, -.5 * RHO * .95 * d * .3223 * vz * Math.abs(vz) - 26 * d / .1 * .3223 * vz, x, .06, 0); }
+    for (let i = 0; i < nX; i++) { const x = -2.095 + (i + .5) * dX, d = draft[i]; if (d < .002) continue; const vz = sway - w[1] * (x - CG[0]); add(0, 0, -.5 * RHO * .95 * d * dX * vz * Math.abs(vz) - 26 * d / .1 * dX * vz, x, .06, 0); }
     Mx -= w[0] * 34 * wet; My -= w[1] * 42 * wet; Mz -= w[2] * 30 * wet;
     // --- foils ---
     const C = this._c; const foil = (x, yTop, len, chordA, ang, ar, name) => {
@@ -145,6 +147,7 @@ export class Boat {
     // weight of hull + rig (rig carried high)
     const g1 = 61 * G, g2 = 13 * G; add(-g1 * up[0], -g1 * up[1], -g1 * up[2], -.12, .2, 0); { const x = xm - 1.1 * cb, z = 1.1 * sb; add(-g2 * up[0], -g2 * up[1], -g2 * up[2], x, 1.75, z * .8); }
     this.shore(dt, add, inv, vb);
+    if (this.push && this.push.length) { for (const f of this.push) { const b = inv(f[0], 0, f[1]), x = f[2] - p[0], z = f[3] - p[2]; add(b[0], 0, b[2], R[0] * x + R[6] * z, .22, R[2] * x + R[8] * z); } }
     // --- integrate ---
     const m = this.mHull + (sail ? this.crewKg : 0), a = [Fx / (m * 1.06), Fy / (m * 1.0 + 95 * wet), Fz / (m * 1.0 + 45 * wet)], aw = rot(a[0], a[1], a[2]);
     for (let i = 0; i < 3; i++) { v[i] += aw[i] * dt; p[i] += v[i] * dt; }

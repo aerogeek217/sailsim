@@ -1,0 +1,3 @@
+#!/bin/bash
+# runs several races side by side: tools/races.sh "300 9 .35 9 5 1 club 1" "200 6 ..." ...
+d=$(mktemp -d); i=0; for a in "$@"; do i=$((i+1)); (timeout 100 node "$(dirname "$0")/test_race.mjs" $a > "$d/$(printf %02d $i)" 2>&1; echo "exit $?" >> "$d/$(printf %02d $i)") & [ $((i % ${J:-4})) = 0 ] && wait; done; wait; cat "$d"/*
