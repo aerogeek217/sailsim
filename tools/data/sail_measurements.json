@@ -1,0 +1,7 @@
+{
+  "about": "Measured force coefficients the airflow solver is checked against. None of them was used to set the solver up.",
+  "laser": { "source": "Wind-tunnel tests of an ILCA (Laser) sail, upright, average of three kicker settings. Raw data: Gustaf Magnander, Zenodo record 7905074, CC BY 4.0. Averaged here.", "columns": ["angle of attack, degrees", "lift", "drag"],
+    "rows": [[30, 1.202, 0.549], [40, 1.082, 0.782], [50, 0.941, 0.985], [60, 0.775, 1.165], [70, 0.555, 1.295], [80, 0.335, 1.375], [90, 0.084, 1.41], [100, -0.16, 1.406], [110, -0.403, 1.358], [120, -0.621, 1.27]] },
+  "plates": { "source": "Flat rectangular plates. Up to 35 degrees: Shields and Mohseni, AIAA Journal 2012, read from the figures. Beyond: normal force on a square plate, 1.7 x angle/40 up to 40 degrees and 1.15 beyond, after Holmes.", "columns": ["span / chord", "angle of attack, degrees", "lift", "drag"],
+    "rows": [[3, 10, 0.61, 0.12], [3, 15, 0.72, 0.20], [3, 20, 0.77, 0.32], [1, 20, 0.80, 0.37]], "square": [[1, 30, 1.275], [1, 60, 1.15], [1, 90, 1.15]] }
+}
