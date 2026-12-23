@@ -24,7 +24,9 @@
     "test:page-race": "node tools/live.mjs race",
     "test:page-map": "node tools/live.mjs map",
     "test:page-course": "node tools/live.mjs course",
-    "test:page-open": "node tools/test_open.mjs"
+    "test:page-open": "node tools/test_open.mjs",
+    "test:page-reset": "node tools/live.mjs reset",
+    "test:page-steer": "node tools/live.mjs steer"
   },
   "license": "UNLICENSED",
   "dependencies": {

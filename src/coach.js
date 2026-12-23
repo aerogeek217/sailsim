@@ -11,6 +11,9 @@ export class Coach {
   constructor() { this.reset(); }
   reset() { this.t = 0; this.s = {}; this.g = {}; this.cur = null; this.since = 0; this.said = 0; this.list = []; this.turn = 99; this.log = []; this.man = null; this.note = null; this.slowDir = null; this.tacked = -99; this.puff = null; this.side = 0; this.miss = null; this.lT = -1; this.pT = -99; this.stuck = 0; this.held = 0; }
   ease(k, v, dt, tau = 2) { const s = this.s; s[k] = s[k] === undefined ? v : s[k] + (v - s[k]) * (1 - Math.exp(-dt / tau)); return s[k]; }
+  // drop the message on screen, as when the keys have changed and it may name the wrong one
+  forget() { this.shown = ''; this.wid = this.nid = null; this.next = 0; }
+  // key: 'left' or 'right' to the key that turns her that way
   // c: { b, P, best, wind, tgt, goal: true when the player is racing or has asked for laylines }
   step(dt, c) {
     const x = this.think(dt, c), id = x.replace(/[\d.]+/g, '').replace(/\b(half a foot|a foot and a half|a foot|feet)\b/g, ''); this.hold = (this.hold || 0) + dt; if (id !== this.wid) { this.next = id === this.nid ? this.next + dt : 0; this.nid = id; if (this.next < (this.shown ? .5 : .3)) return this.shown || ''; this.wid = id; this.hold = 9; } if (this.hold > 2.2 && x !== this.shown) { this.shown = x; this.hold = 0; } return this.shown || '';
@@ -51,9 +54,9 @@ export class Coach {
     if (top && top.gain > .035) { this.cur = { id: top.id, for: 0, peak: top.gain }; return top.text + (top.id === 'shift' || top.id === 'lay' || top.id === 'helm' ? '' : worth(top.gain, top.id === 'angle' ? ' toward the wind' : '')); } return '';
   }
   // things that cannot wait
-  urgent({ b, P, best, wind }, { ta, u, slow, side }) {
+  urgent({ b, P, best, wind, key }, { ta, u, slow, side }) {
     const heel = Math.abs(b.heel), w = b.tw; if (b.aground) return 'You’ve touched bottom. Raise the daggerboard with Q and steer for deeper water.'; if (heel > 25) return 'Heeling too far. Let the sail out with W, or turn toward the wind.'; if (b.shoreDist < 14 && u * KT > 1) return 'The shore is close. Get ready to turn.'; if (w[2] < .7) return 'You’re in a calm patch. Look for darker, rippled water.';
-    if (ta < P.upA - 10 && u * KT < 1.1 && this.turn > 1.5) return `You’re stuck facing the wind. Let the sail out and hold a turn to the ${side > 0 ? 'left' : 'right'} until it fills.`; const slip = Math.abs(Math.atan2(b.R[2] * b.v[0] + b.R[8] * b.v[2], Math.max(.05, b.fwdSpeed)) / D2R); if (slip > 16 && (this.s.d || 0) < 3 && ta < 80 && b.speed > .4 && b.board > .85) return 'She’s sliding sideways. Let the sail out and turn away from the wind until she gets moving.';
+    if (ta < P.upA - 10 && u * KT < 1.1 && this.turn > 1.5) return `You’re stuck facing the wind. Let the sail out and hold a turn to the ${side > 0 ? 'left' : 'right'}${key ? ` with ${key(side > 0 ? 'left' : 'right')}` : ''} until it fills.`; const slip = Math.abs(Math.atan2(b.R[2] * b.v[0] + b.R[8] * b.v[2], Math.max(.05, b.fwdSpeed)) / D2R); if (slip > 16 && (this.s.d || 0) < 3 && ta < 80 && b.speed > .4 && b.board > .85) return 'She’s sliding sideways. Let the sail out and turn away from the wind until she gets moving.';
     if (this.held > 1.2) return 'The sail is holding her up into the wind. Let it out with W until she turns away, then pull it back in as she picks up speed.';
     if (ta > 150 && Math.abs(b.boom / D2R) > 30 && Math.sign(b.boom) === side && ta < 174) return 'The wind is getting behind the sail and could swing it across. Turn up a little, or pull it in and let it cross gently.'; return '';
   }

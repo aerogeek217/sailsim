@@ -8,7 +8,7 @@ A sailing simulator for a Sunfish, set on Waynewood Lake in Pennsylvania. It run
 
 | Key | What it does |
 | --- | --- |
-| A / D or left / right | Steer |
+| A / D or left / right | Push the tiller left / right, so the boat turns the other way. Turn off **Reverse left and right** in Settings to turn the boat the way the key points |
 | W / S or up / down | Let the sail line (mainsheet) out / pull it in |
 | Q / E | Raise / lower the daggerboard |
 | Shift | Finer control while held |
@@ -18,9 +18,11 @@ A sailing simulator for a Sunfish, set on Waynewood Lake in Pennsylvania. It run
 | T | Training aids |
 | M | Bigger map |
 | Space | Right the boat after a capsize |
-| R / P / H | Restart (the race too, if there is one) / pause / hide the panels |
+| R / P / H | Reset the boat (or restart the race) / pause / hide the panels |
 
 The sail line also works by dragging the blue dot at the end of the boom on the helm dial, and Settings can trim the sail for you.
+
+**Reset** in the top bar puts you back in the middle of the lake and keeps your wind, course and settings. **Reset everything**, at the bottom of Settings, also puts those back to how they first were, apart from the graphics and volume.
 
 Set the wind by dragging the handles on the lake map: the numbered arrow for direction and speed, the white dots for how far it shifts, the large orange dot for gust strength, and the curved orange ripples on the far side for the time between gusts (in for often, out for seldom). A label says what each handle is set to. The dark patches moving over the water are the gusts. The boat can be dragged too, and so can the race course.
 
@@ -121,7 +123,7 @@ That writes `dist/sunfish-waynewood.html`. After changing the hull, foils, sail 
 npm test
 ```
 
-runs the main sailing checks. There are also `npm run test:page-open` (opens the page as a person would and checks the whitecaps), `npm run test:lake` (an autopilot sails the real lake), `test:capsize`, `test:air` (the airflow against theory, measurements and random sailing), `test:trim` (sails either side of every recommended setting to see if it really is the fastest), `test:coach` (puts random faults on the boat and checks that doing what the coach says helps, by about as much as it claims, then checks its puff warnings, wind-shift calls and tack reviews against what really happens), `test:arm`, `test:helm` (the tiller angle, and standing starts), `test:waves`, `test:course` (courses that can and can't be sailed), `test:race` and `test:race-standard` (a whole race with every boat sailed by the computer), `test:starts`, `test:page`, `test:page-race`, `test:page-map` and `test:page-course`. The page tests use the built page through a real browser and need Playwright installed separately. `tools/races.sh` runs several races side by side. The other `tools/test_*.mjs` files can be run directly with `node`.
+runs the main sailing checks. There are also `npm run test:page-open` (opens the page as a person would and checks the whitecaps), `test:page-steer` and `test:page-reset` (the steering direction and both resets, with real keys and clicks), `npm run test:lake` (an autopilot sails the real lake), `test:capsize`, `test:air` (the airflow against theory, measurements and random sailing), `test:trim` (sails either side of every recommended setting to see if it really is the fastest), `test:coach` (puts random faults on the boat and checks that doing what the coach says helps, by about as much as it claims, then checks its puff warnings, wind-shift calls and tack reviews against what really happens), `test:arm`, `test:helm` (the tiller angle, and standing starts), `test:waves`, `test:course` (courses that can and can't be sailed), `test:race` and `test:race-standard` (a whole race with every boat sailed by the computer), `test:starts`, `test:page`, `test:page-race`, `test:page-map` and `test:page-course`. The page tests use the built page through a real browser and need Playwright installed separately. `tools/races.sh` runs several races side by side. The other `tools/test_*.mjs` files can be run directly with `node`.
 
 ## Known limits
 
