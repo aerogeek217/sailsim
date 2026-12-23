@@ -1,6 +1,6 @@
 // Racing: lays a windward-leeward course for the wind, sails the other boats, and keeps the rules and the score.
 // The computer boats use the same physics as yours; they only decide where to steer and how to trim.
-import { Boat, hull } from './boat.js'; import { polarAt, bestTrim, autoSheet } from './polar.js'; import { rng } from './wind.js';
+import { Boat, hull } from './boat.js'; import { polarAt, bestTrim, autoSheet, bestBoard } from './polar.js'; import { rng } from './wind.js';
 const D = Math.PI / 180, wrap = a => ((a + 540) % 360 + 360) % 360 - 180, clamp = (x, a, b) => x < a ? a : x > b ? b : x, dir = a => [Math.sin(a * D), -Math.cos(a * D)], brg = (x, z) => Math.atan2(x, -z) / D;
 export const FLEET = [
   { name: 'Loon', col1: 0xd12a1e, col2: 0xf4f1e6, css: '#ff5a48', pfd: 0x2c5fa8 }, { name: 'Pickerel', col1: 0xf08a12, col2: 0xffd83a, css: '#ffa52e', pfd: 0x2b2f36 }, { name: 'Heron', col1: 0x0f7f86, col2: 0xf2f4ee, css: '#35c9c4', pfd: 0xf0b323 }, { name: 'Dragonfly', col1: 0x6a2aa8, col2: 0xf48ac0, css: '#c58bff', pfd: 0xd8402a },
@@ -143,7 +143,7 @@ export class Race {
     if (man && best[1] !== man.to) q.man = null;
     if (best[1] !== cur && !q.man) { const tack = Math.abs(tn) + best[2] < 180; q.man = { to: best[1], tack, t: T, turn: tack ? -cur : cur }; if (tack) a.tackAt = T; } q.hs = best[0]; q.an = best[2]; q.want = best[1];
     this.dodge(q, wd, up, T);
-    b.boardCmd = q.an > 125 && T > 0 && a.shifts > .5 ? .45 : 1;
+    b.boardCmd = T > 0 && a.shifts > .5 ? Math.max(.3, bestBoard(q.an)) : 1;
   }
   // last resort: about to hit someone, so let the sail out and steer for the widest gap
   dodge(q, wd, up, T) {

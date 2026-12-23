@@ -27,8 +27,12 @@ const voxels = (nx, nz) => {
 };
 const FULL = voxels(13, 5), LITE = voxels(7, 3);
 // ---- coefficients ----
-const CLt = [[0, 0], [2, .07], [4, .20], [7, .46], [10, .70], [14, .97], [18, 1.15], [22, 1.25], [26, 1.25], [30, 1.19], [40, 1.04], [50, .90], [60, .72], [75, .39], [90, 0]];
-const CDt = [[0, .13], [3, .12], [6, .13], [10, .175], [14, .235], [18, .30], [22, .37], [26, .44], [30, .53], [40, .75], [50, .93], [60, 1.06], [75, 1.20], [90, 1.26]];
+// Drag area of everything but the sail, m2, end on and side on: sailor .55 and .6, hull .2 and .6 (partly sheltered by the water), mast and spars .2 and .1
+export const WINDAGE = [.95, 1.3];
+// Lift and drag of a slice of sail against angle of attack. Past 40 degrees these follow the wind-tunnel tests of a Laser sail (tools/data), the nearest
+// published relative of a Sunfish's; the peak follows the "low lift" mainsail of the ORC rating rule; below that they follow our own airflow solver with the real cloth shape
+const CLt = [[0, 0], [2, .08], [4, .22], [7, .49], [10, .75], [14, 1.03], [18, 1.22], [22, 1.32], [26, 1.32], [30, 1.24], [40, 1.09], [50, .95], [60, .77], [75, .42], [90, 0]];
+const CDt = [[0, .12], [3, .105], [6, .11], [10, .15], [14, .215], [18, .295], [22, .38], [26, .47], [30, .56], [40, .79], [50, .99], [60, 1.16], [75, 1.34], [90, 1.41]];
 export function sailCoef(a, badTack, o) { // a: incidence 0..180 deg
   const r = a > 90; if (r) a = 180 - a; let l = lerpT(CLt, a), d = lerpT(CDt, a);
   if (badTack) { l *= 1 - .055 * clamp(a / 6, 0, 1) * clamp((60 - a) / 25, 0, 1); d += .014; }
@@ -50,7 +54,7 @@ export const NS = 8; export const STRIP = []; {
 }
 export const SAIL_AREA = STRIP.reduce((s, q) => s + q.A, 0);
 export const twistAt = (f, load) => (3 + 9 * load) * D2R * f;
-const cp = a => a < 25 ? .33 + .05 * a / 25 : .38 + .11 * clamp((a - 25) / 65, 0, 1);
+export const cp = a => a < 25 ? .33 + .05 * a / 25 : .38 + .11 * clamp((a - 25) / 65, 0, 1);
 
 export class Boat {
   constructor(env, o = {}) {
@@ -133,11 +137,11 @@ export class Boat {
     Fx += sFx; Fz += sFz; ac = ac / SAIL_AREA; this.alpha = ac / D2R; this.F.sail = [sFx, 0, sFz]; this.sailWet = sailWet;
     this.load += (Math.min(1.2, Math.abs(ld) / 330) - this.load) * Math.min(1, dt * 6); const ft = clamp(ac / (5 * D2R), -1, 1); this.fill += (ft - this.fill) * Math.min(1, dt / .16);
     // boom swing: aero torque + gravity + sheet limit; mast bearing passes only force, the sheet passes torque
-    const Ib = 15, lim = clamp(this.sheet, 3, 108) * D2R; let tb = tq - 9 * G * 1.35 * (up[0] * sb + up[2] * cb) - this.boomV * 2.2 - clamp(this.boomV * 20, -.5, .5); const over = Math.abs(be) - lim; let ts = 0; if (over > -0.004) { const sg = Math.sign(be); ts = -sg * Math.max(0, (over + .004) * 3600 + this.boomV * sg * 170); tb += ts; } tb += this.spT || 0; if (sailWet > .05) tb -= this.boomV * 260 * sailWet;   // spT: floating spars lift the boom to the surface
+    const Ib = 15, lim = clamp(this.sheet, 3, 108) * D2R; let tb = tq - 9 * G * 1.35 * (up[0] * sb + up[2] * cb) - this.boomV * 2.2 - clamp(this.boomV * 20, -.5, .5); const over = Math.abs(be) - lim; let ts = 0; if (over > -0.004) { const sg = Math.sign(be); ts = -sg * Math.max(0, (over + .004) * 7000 + this.boomV * sg * 240); tb += ts; } tb += this.spT || 0; if (sailWet > .05) tb -= this.boomV * 260 * sailWet;   // spT: floating spars lift the boom to the surface
     this.boomV += tb / Ib * dt; this.boom += this.boomV * dt; this.sheetLoad = -ts * Math.sign(be);
     My += -(xm - CG[0]) * sFz - ts; // force at the mast, plus sheet reaction
-    // windage of hull and sailor
-    const ai = inv(wa[0] * .85 - v[0], 0, wa[1] * .85 - v[2]), av = Math.hypot(ai[0], ai[2]); add(.5 * RHOA * .6 * av * ai[0], 0, .5 * RHOA * .7 * av * ai[2], -.3, .7, 0);
+    // wind on the hull, sailor and spars
+    const ai = inv(wa[0] * .85 - v[0], 0, wa[1] * .85 - v[2]), av = Math.hypot(ai[0], ai[2]); add(.5 * RHOA * WINDAGE[0] * av * ai[0], 0, .5 * RHOA * WINDAGE[1] * av * ai[2], -.3, .7, 0);
     this.aw = Math.hypot(ai[0], ai[2]) / .88;
     this.awa = Math.atan2(-ai[2], -ai[0]) / D2R;                                                // + = wind from starboard
     // sealed spars and trapped air hold the boat on its side for a while, then it slowly turtles

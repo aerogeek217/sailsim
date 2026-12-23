@@ -6,9 +6,11 @@
   "scripts": {
     "build": "node tools/build.mjs",
     "build:air": "tools/build_air.sh",
-    "build:polar": "node tools/build.mjs --polar",
+    "build:polar": "node tools/build_polar.mjs",
     "test": "tools/tp.sh",
     "test:lake": "node tools/test_lake.mjs 300 6.2 .5 25 1",
+    "test:coach": "node tools/test_coach.mjs && node tools/test_calls.mjs",
+    "test:trim": "node tools/test_trim.mjs",
     "test:arm": "node tools/test_arm_motion.mjs",
     "test:air": "node tools/test_air.mjs",
     "test:capsize": "node tools/test_capsize.mjs 6",
