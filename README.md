@@ -22,11 +22,13 @@ A sailing simulator for a Sunfish, set on Waynewood Lake in Pennsylvania. It run
 
 The sail line also works by dragging the blue dot at the end of the boom on the helm dial, and Settings can trim the sail for you.
 
-Set the wind by dragging the handles on the lake map: the numbered arrow for direction and speed, the white dots for how far it shifts, the large orange dot for gust strength and the small one for how often gusts come. The boat and both buoys can be dragged too.
+Set the wind by dragging the handles on the lake map: the numbered arrow for direction and speed, the white dots for how far it shifts, the large orange dot for gust strength, and the curved orange ripples on the far side for the time between gusts (in for often, out for seldom). A label says what each handle is set to. The dark patches moving over the water are the gusts. The boat can be dragged too, and so can the race course.
 
 ## Racing
 
-Press **Race** (or G), pick one to seven opponents, their skill and the number of laps, and start. The course is laid for the wind you've set: a start line, an orange buoy upwind and a yellow one just below the line. You have a minute to get ready, then go up to the orange buoy, round it on your left, and back down across the line. The panel shows the clock, your place and the gaps.
+Press **Race** (or G), pick one to seven opponents, their skill and the number of laps, and start. You have a minute to get ready. The panel shows the clock, your place, the gaps, and which buoy is next and on which side to leave it.
+
+The standard course starts near the south end of the lake, goes up to an orange buoy near the north end, then to a yellow one halfway along the eastern shore, and back across the start line. A lap is about 1,890 yards, which takes roughly 17 to 27 minutes in 9 knots. To make your own, press **Edit course** on the map and drag any buoy, either end of the start line, or the whole line. Buttons add a buoy (up to four), take one away, reverse the order, square the line up to the first leg, and bring back the standard course. The page says so if a course can't be sailed, and remembers yours. The other choice, **Fitted to the wind**, lays a shorter course straight upwind and back for whatever wind you've set.
 
 The other boats run on the same physics as yours, with a coarser hull. They time their starts, pick their tacks, react to wind shifts, sail in each other's wind shadows and give way when they should. Hitting someone you should have kept clear of, or a buoy, costs one full penalty turn. The rules are a simplified version of the real ones: port and starboard, windward and leeward, overtaking, tacking and room at the buoy.
 
@@ -37,6 +39,24 @@ Press **T**. The ones that need explaining:
 - **Air around the sail** solves the wind on a 3D grid round the sail while you sail (see below). Colour is speed and violet is spin. **Show it as smoke** lets smoke go upwind of the sail, which is better for watching eddies form. **Pressure on the sail** colours the cloth by the push at each spot.
 - **Sail trim** marks the best boom angle and daggerboard height in green on the helm dial.
 - **Coach** predicts the speed you would settle at as you are set now, and with each thing put right, then talks about whichever costs the most, with an amount and a direction. It also calls puffs before they arrive, calls wind shifts, and reviews each tack and jibe. It only knows about wind that is already on the water upwind of you, as a sailor watching for dark patches would.
+
+## Why the tiller is never quite straight
+
+A Sunfish wants to turn into the wind, and more so the harder it blows and the more she heels, because the sail pushes from out to one side while the hull drags in the middle. So you hold the tiller a little toward yourself to go straight. The simulation works this out from where the forces act: the sail's from the airflow solver, the daggerboard's and rudder's from their size and place, with the rudder working in the slowed, bent water behind the daggerboard, and the hull's from the shape of what is under water. Nothing adds the pull by hand. `npm run test:helm` prints it:
+
+| Sailing close to the wind | Tiller held toward the wind |
+| --- | --- |
+| 6 knots | about 3° |
+| 10 knots | about 3° |
+| 14 knots | about 4° |
+| 17 knots | about 6° |
+| 10 knots, letting her heel 19° | about 7° |
+
+Let go and she turns into the wind. From a standstill in a strong wind she may swing up even with the tiller hard over; let the sail out until she turns away, then pull it in as she speeds up. The automatic trim, the sailor's weight and the coach all do the same.
+
+## Waves
+
+Waynewood is only about a kilometre long, so its waves stay small: about 11 cm in 17 knots. **Settings** has three bigger choices that sail it as if it were a larger lake, a bay or open water. In 17 knots those give waves of about 30 cm, 70 cm and 1.35 m, and the boat climbs, drops and pitches with them. Whitecaps start at around 8 to 10 knots. How much water they cover grows with the wind as measured at sea (Monahan and O'Muircheartaigh, 1980), scaled up so they can be seen, and gusts carry more of them. `npm run test:waves` checks the heights and how the boat moves.
 
 ## How the airflow is worked out
 
@@ -61,7 +81,7 @@ Press **T**. The ones that need explaining:
 
 Bold marks the misses.
 
-What it does not do: just round the stall it keeps the air attached a little too long, so lift reads high there. The hull, the mast, the sailor and other boats do not disturb the air; other boats' wind shadows reach it only as a weaker wind. Swirls smaller than about two cells are averaged away, so vortex cores look wider and softer than real ones.
+What it does not do: just round the stall it keeps the air attached a little too long, so lift reads high there. In light wind from behind, below about 9 knots, the air hardly moves past a sail that is swinging about, and a tenth of it or more can slip through the cloth. The hull, the mast, the sailor and other boats do not disturb the air; other boats' wind shadows reach it only as a weaker wind. Swirls smaller than about two cells are averaged away, so vortex cores look wider and softer than real ones.
 
 The boat itself does not sail on this result directly. It uses a table of sail forces, which now follows the same wind-tunnel data past the stall, a rating-rule sail for the peak, and the solver below it. The two are compared in random sailing by the same test.
 
@@ -83,7 +103,8 @@ That writes `dist/sunfish-waynewood.html`. After changing the hull, foils, sail 
 
 - `src/boat.js`: the physics. Buoyancy, sail, daggerboard, rudder, hull drag, planing, the sailor's balance, capsizing and righting.
 - `src/wind.js`, `src/waves.js`, `src/lake.js`: gusts and tree shelter, waves, and the lake's shape.
-- `src/race.js`: the course, the rules, the scoring and the computer sailors.
+- `src/course.js`: the race course, and whether it can be sailed.
+- `src/race.js`: the rules, the scoring and the computer sailors.
 - `src/polar.js`: best speeds and angles, best trim, and the automatic sail trim.
 - `src/coach.js`: the coach.
 - `src/air/`: the airflow. `air.c` is the solver, `solver.js` feeds it, `live.js` keeps it in step with the boat, `worker.js` runs it in the background.
@@ -98,13 +119,15 @@ That writes `dist/sunfish-waynewood.html`. After changing the hull, foils, sail 
 npm test
 ```
 
-runs the main sailing checks. There are also `npm run test:lake` (an autopilot sails the real lake), `test:capsize`, `test:air` (the airflow against theory, measurements and random sailing), `test:trim` (sails either side of every recommended setting to see if it really is the fastest), `test:coach` (puts random faults on the boat and checks that doing what the coach says helps, by about as much as it claims, then checks its puff warnings, wind-shift calls and tack reviews against what really happens), `test:arm`, `test:course` (a race course fits for every wind direction), `test:race` (a whole race with every boat sailed by the computer), `test:page` and `test:page-race`. The two page tests use the built page through a real browser and need Playwright installed separately. `tools/races.sh` runs several races side by side. The other `tools/test_*.mjs` files can be run directly with `node`.
+runs the main sailing checks. There are also `npm run test:lake` (an autopilot sails the real lake), `test:capsize`, `test:air` (the airflow against theory, measurements and random sailing), `test:trim` (sails either side of every recommended setting to see if it really is the fastest), `test:coach` (puts random faults on the boat and checks that doing what the coach says helps, by about as much as it claims, then checks its puff warnings, wind-shift calls and tack reviews against what really happens), `test:arm`, `test:helm` (the tiller angle, and standing starts), `test:waves`, `test:course` (courses that can and can't be sailed), `test:race` and `test:race-standard` (a whole race with every boat sailed by the computer), `test:starts`, `test:page`, `test:page-race`, `test:page-map` and `test:page-course`. The page tests use the built page through a real browser and need Playwright installed separately. `tools/races.sh` runs several races side by side. The other `tools/test_*.mjs` files can be run directly with `node`.
 
 ## Known limits
 
 - The lake's depth is invented; no depth survey was available.
 - Tacking works up to about 17 knots of wind if the sail is kept in, less if it is let out. At 19 knots the boat stalls partway through, which may be stricter than a real Sunfish.
 - Hull shape, water drag and the daggerboard come from class dimensions, photos and general sailing knowledge, not from instrumented tests of a real Sunfish. Sail forces past the stall are measured, but on a Laser. The coach's advice is right for this simulator, and agrees with a published tuning guide where the two overlap.
+- In 15 knots or more, some computer sailors cross the start line one to three minutes late on the short courses fitted to the wind. On the standard course they start on time, at least up to 14 knots.
+- With the three bigger wave settings the shoreline stays as it is, so waves don't break on the beach.
 - The computer sailors still bump each other a few times in a crowded race, and now and then one of them needs a while to get away after a bad start or a penalty.
 - The other boats' wakes are only drawn when they're close to you, and their sails and sailors are drawn in less detail.
 - Performance on real graphics hardware has not been measured. The page adjusts its own detail, and Settings can override it.
@@ -118,5 +141,7 @@ runs the main sailing checks. There are also `npm run test:lake` (an autopilot s
 ## Credits
 
 Map data © OpenStreetMap contributors, ODbL 1.0. Terrain and tree canopy: USGS 3DEP. Aerial imagery: USDA NAIP. Buildings: USA Structures (FEMA/ORNL). [three.js](https://threejs.org) is MIT licensed. Barlow Semi Condensed © The Barlow Project Authors, SIL Open Font License 1.1.
+
+The mast, daggerboard and rudder are placed from the [Sunfish class rules](https://www.sailing.org/tools/documents/SUN2013CR151212-%5B14117%5D.pdf).
 
 Sail measurements in `tools/data` are averaged from wind-tunnel data by Gustaf Magnander ([Zenodo 7905074](https://zenodo.org/record/7905074), CC BY 4.0). Plate measurements are from [Shields and Mohseni 2012](https://enstrophy.mae.ufl.edu/publications/MyPapers/AIAAJ2012FlatPlateSideslipStability.pdf) and a square-plate rule after Holmes [as given here](https://people.eng.unimelb.edu.au/imarusic/proceedings/17/212_Paper.pdf). The peak lift follows the [ORC rating rule](https://orc.org/uploads/files/ORCsy/2024/ORC-VPP-Documentation-2024.pdf). Heel, daggerboard and puff advice follows Scott Kyle's [Sunfish Tuning Guide](https://myc.org/wp-content/uploads/2020/11/Sunfish-Tuning-Guide-by-Scott-Kyle.pdf).

@@ -21,7 +21,9 @@
     "test:race": "node tools/test_race.mjs 300 9 .35 9 5 1 club 1 -v",
     "test:race-standard": "node tools/test_race.mjs 300 9 .35 9 3 1 club 2 -std -v",
     "test:starts": "tools/starts.sh 9 15",
-    "test:page-race": "node tools/live.mjs race"
+    "test:page-race": "node tools/live.mjs race",
+    "test:page-map": "node tools/live.mjs map",
+    "test:page-course": "node tools/live.mjs course"
   },
   "license": "UNLICENSED",
   "dependencies": {

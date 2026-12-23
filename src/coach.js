@@ -9,7 +9,7 @@ const deg = x => { x = Math.abs(x); return Math.max(3, x < 12 ? Math.round(x) : 
 const MISSED = 'That tack didn’t make it through the wind. Start with more speed, and push the tiller all the way over until the sail fills on the new side.';
 export class Coach {
   constructor() { this.reset(); }
-  reset() { this.t = 0; this.s = {}; this.g = {}; this.cur = null; this.since = 0; this.said = 0; this.list = []; this.turn = 99; this.log = []; this.man = null; this.note = null; this.slowDir = null; this.tacked = -99; this.puff = null; this.side = 0; this.miss = null; this.lT = -1; this.pT = -99; this.stuck = 0; }
+  reset() { this.t = 0; this.s = {}; this.g = {}; this.cur = null; this.since = 0; this.said = 0; this.list = []; this.turn = 99; this.log = []; this.man = null; this.note = null; this.slowDir = null; this.tacked = -99; this.puff = null; this.side = 0; this.miss = null; this.lT = -1; this.pT = -99; this.stuck = 0; this.held = 0; }
   ease(k, v, dt, tau = 2) { const s = this.s; s[k] = s[k] === undefined ? v : s[k] + (v - s[k]) * (1 - Math.exp(-dt / tau)); return s[k]; }
   // c: { b, P, best, wind, tgt, goal: true when the player is racing or has asked for laylines }
   step(dt, c) {
@@ -18,6 +18,8 @@ export class Coach {
   think(dt, c) {
     const { b, P, best } = c, w = b.tw; this.t += dt; if (!w || b.state !== 'sail') { const n = this.note; this.reset(); this.note = n; return ''; }
     const sd = wrap(w[3] - b.heading), side = sd > 0 ? 1 : -1, ta = Math.abs(sd), u = Math.max(0, b.fwdSpeed), yaw = Math.abs(b.w[1] / D2R); this.turn = this.ease('yaw', yaw, dt, .7) > 5 ? 0 : this.turn + dt; this.review(dt, c, sd, u, yaw);
+    // tiller well over to turn away from the wind, sail pulled in, and she isn't turning away: it's the sail holding her up
+    { const away = b.w[1] / D2R * side, held = b.tiller * side > .6 && away < 4 && w[2] > 5 && ta > P.upA - 8 && ta < 150 && best && Math.abs(b.boom / D2R) < best.boom + 9; this.held = held ? (this.held || 0) + dt : Math.max(0, (this.held || 0) - 2 * dt); }
     // slow and fast averages of the wind's direction, to tell a shift from a wobble
     if (this.slowDir === null) { this.fastDir = w[3]; this.slowDir = c.wind && c.wind.dir !== undefined ? c.wind.dir : w[3]; } // starts from the direction set on the map, as a sailor would from watching the lake
     this.slowDir += wrap(w[3] - this.slowDir) * (1 - Math.exp(-dt / 120)); this.fastDir += wrap(w[3] - this.fastDir) * (1 - Math.exp(-dt / 5));
@@ -52,6 +54,7 @@ export class Coach {
   urgent({ b, P, best, wind }, { ta, u, slow, side }) {
     const heel = Math.abs(b.heel), w = b.tw; if (b.aground) return 'You’ve touched bottom. Raise the daggerboard with Q and steer for deeper water.'; if (heel > 25) return 'Heeling too far. Let the sail out with W, or turn toward the wind.'; if (b.shoreDist < 14 && u * KT > 1) return 'The shore is close. Get ready to turn.'; if (w[2] < .7) return 'You’re in a calm patch. Look for darker, rippled water.';
     if (ta < P.upA - 10 && u * KT < 1.1 && this.turn > 1.5) return `You’re stuck facing the wind. Let the sail out and hold a turn to the ${side > 0 ? 'left' : 'right'} until it fills.`; const slip = Math.abs(Math.atan2(b.R[2] * b.v[0] + b.R[8] * b.v[2], Math.max(.05, b.fwdSpeed)) / D2R); if (slip > 16 && (this.s.d || 0) < 3 && ta < 80 && b.speed > .4 && b.board > .85) return 'She’s sliding sideways. Let the sail out and turn away from the wind until she gets moving.';
+    if (this.held > 1.2) return 'The sail is holding her up into the wind. Let it out with W until she turns away, then pull it back in as she picks up speed.';
     if (ta > 150 && Math.abs(b.boom / D2R) > 30 && Math.sign(b.boom) === side && ta < 174) return 'The wind is getting behind the sail and could swing it across. Turn up a little, or pull it in and let it cross gently.'; return '';
   }
   // Puffs drift downwind with the wind, so the one that will hit in five seconds is already on the water upwind of the boat

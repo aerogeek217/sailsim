@@ -58,7 +58,8 @@ export class Sailor {
   ik(a, t, l1, l2, pole) { const d = t.clone().sub(a); let L = d.length(); if (L > (l1 + l2) * .998) { d.multiplyScalar((l1 + l2) * .998 / L); L = (l1 + l2) * .998; } const e = a.clone().add(d), x = (l1 * l1 - l2 * l2 + L * L) / (2 * L), h = Math.sqrt(Math.max(0, l1 * l1 - x * x)), u = d.clone().normalize(), p = pole.clone().addScaledVector(u, -pole.dot(u)).normalize(); return [a.clone().addScaledVector(u, x).addScaledVector(p, h), e]; }
   fp(on) { this.head.visible = !on; this.torso.visible = !on; }
   update(dt, b, M) {
-    this.t += dt; const c = b.crew, k = Math.min(1, dt * 7), z = c.z, s = this.side = Math.abs(z) > .16 ? Math.sign(z) : this.side; this.sm += (s - this.sm) * Math.min(1, dt * 5); const S = this.sm, az = Math.abs(z), lean = c.lean, X = c.x; let hip, up, fw, feet, sheetT;
+    this.t += dt; const c = b.crew, k = Math.min(1, dt * 7), z = c.z, s = this.side = Math.abs(z) > .16 || Math.abs(z) > .06 && (this.sit = z * this.side < 0 ? (this.sit || 0) + dt : 0) > 1 ? Math.sign(z) : this.side; this.sm += (s - this.sm) * Math.min(1, dt * 5 * (1 - .94 * Math.min(1, this.dg * 1.6)));   // let go of the tiller before turning round
+    const S = this.sm, az = Math.abs(z), lean = c.lean, X = c.x; let hip, up, fw, feet, sheetT;
     if (b.state === 'sail') {
       const cross = Math.max(0, 1 - az / .34), hz = Math.sign(z || 1) * Math.min(.55, az * 1.15); hip = V(X, hull.top(X, hz) + .105, hz); const a = S * (-.14 + lean * 1.02 + Math.max(0, az - .3) * .25 - .42 * this.rl); up = V(-.05 - .26 * this.tw, Math.cos(a), Math.sin(a)).normalize(); fw = V(.72 - .24 * this.tw, 0, -S * (.70 + .16 * this.tw)).normalize(); feet = [V(X + .08, .196, -S * .05 + .02), V(X + .31, .196, -S * .01)];
     } else { // in the water beside the daggerboard, or standing on it
@@ -78,7 +79,7 @@ export class Sailor {
     const tg = [0, 0].map(() => V(.3, .2, 0)), meet = V(.30, .19, 0);
     if (sail) {
       // which grip: let go of the tiller as soon as it swings out of easy reach, and only take it again once the steering has been quiet for a while
-      const lean = b.crew.lean, re = hip.clone().add(V(-.31, .43, -S * .09)).distanceTo(grip), til = Math.abs(M.rud.rotation.y), quiet = til < .16 && re < .57 && lean < .02 && this.sw >= 1; this.calm = quiet ? this.calm + dt : re > .58 || til > .19 || Math.abs(b.tillerCmd || 0) > .4 || lean > .08 || this.sw < 1 ? 0 : this.dg > .5 ? this.calm : 0;
+      const lean = b.crew.lean, re = hip.clone().add(V(-.31, .43, -S * .09)).distanceTo(grip), til = Math.abs(M.rud.rotation.y), quiet = til < .16 && re < .57 && lean < .02 && this.sw >= 1 && this.side * S > .9; this.calm = quiet ? this.calm + dt : re > .58 || til > .19 || Math.abs(b.tillerCmd || 0) > .4 || lean > .08 || this.sw < 1 || this.side * S < .9 ? 0 : this.dg > .5 ? this.calm : 0;
       this.dg += clamp01((this.calm > 2.2 ? 1 : 0) - this.dg, dt * (this.calm > 2.2 ? 1.5 : 2.6)); const g = sm(this.dg);
       const r0 = hip.clone().add(V(-.16, .44, -S * .14)).distanceTo(grip), tw = sat((r0 - .545) / Math.max(.02, r0 - re)) * g; this.tw += clamp01((tw - this.tw) * ease(1, 6), dt * 1.8);
       // where the steering hand likes to be: in front of the ribs, moving outboard when the stick comes in from behind; the stick keeps its length in the hand and slides only slowly

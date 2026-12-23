@@ -71,10 +71,10 @@ export class Boat {
   constructor(env, o = {}) {
     this.env = env; this.vox = o.lite ? LITE : FULL; this.draft = new Float64Array(this.vox.nx); this.cen = new Float64Array(this.vox.nx); this.deep = new Float64Array(this.vox.nx); this.dw = 0; this.mHull = 74; this.crewKg = o.crewKg || 78; this.p = [0, .0, 0]; this.q = [1, 0, 0, 0]; this.v = [0, 0, 0]; this.w = [0, 0, 0];
     this.tiller = 0; this.tillerCmd = 0; this.sheet = 30; this.sheetCmd = 30; this.board = 1; this.boardCmd = 1; this.boom = 0; this.boomV = 0; this.fill = 0; this.load = 0;
-    this.crew = { z: 0, x: -.45, lean: 0, side: 1, est: 0, cmd: 0 }; this.state = 'sail'; this.tState = 0; this.righting = false; this.F = {}; this.autoTrim = false; this.t = 0; this.splash = 0; this.aground = 0; this.strip = STRIP.map(() => ({ a: 0, v: 0, f: [0, 0, 0] })); this.awS = [0, 0, 0]; this.dist = 0;
+    this.crew = { z: 0, x: -.45, lean: 0, side: 1, est: 0, cmd: 0, away: 0 }; this.state = 'sail'; this.tState = 0; this.righting = false; this.F = {}; this.autoTrim = false; this.t = 0; this.splash = 0; this.aground = 0; this.strip = STRIP.map(() => ({ a: 0, v: 0, f: [0, 0, 0] })); this.awS = [0, 0, 0]; this.dist = 0;
     this._s = [0, 0, 0, 0, 0, 0]; this._w = [0, 0, 0, 0]; this._c = [0, 0]; this.sh = [1, 1, 0]; this.col = new Float64Array(13 * 5 * 6); this.R = new Float64Array(9);
   }
-  place(x, z, head) { const a = -(head - 90) * D2R / 2; this.q = [Math.cos(a), 0, Math.sin(a), 0]; this.p = [x, -.07, z]; this.v = [0, 0, 0]; this.w = [0, 0, 0]; this.boom = 0; this.boomV = 0; this.state = 'sail'; this.tState = 0; this.crew.z = 0; this.crew.est = 0; this.crew.lean = 0; this.fill = 0; this.rot(); }
+  place(x, z, head) { const a = -(head - 90) * D2R / 2; this.q = [Math.cos(a), 0, Math.sin(a), 0]; this.p = [x, -.07, z]; this.v = [0, 0, 0]; this.w = [0, 0, 0]; this.boom = 0; this.boomV = 0; this.state = 'sail'; this.tState = 0; this.crew.z = 0; this.crew.est = 0; this.crew.away = 0; this.crew.lean = 0; this.fill = 0; this.rot(); }
   rot() { const [w, x, y, z] = this.q, R = this.R; R[0] = 1 - 2 * (y * y + z * z); R[1] = 2 * (x * y - w * z); R[2] = 2 * (x * z + w * y); R[3] = 2 * (x * y + w * z); R[4] = 1 - 2 * (x * x + z * z); R[5] = 2 * (y * z - w * x); R[6] = 2 * (x * z - w * y); R[7] = 2 * (y * z + w * x); R[8] = 1 - 2 * (x * x + y * y); }
   get heading() { return (Math.atan2(this.R[0], -this.R[6]) / D2R + 360) % 360; }
   get heel() { return Math.atan2(-this.R[5], this.R[4]) / D2R; }        // + = starboard side down
@@ -184,7 +184,9 @@ export class Boat {
     const c = this.crew; if (this.state !== 'sail') { if (this.state === 'right') { const k = clamp((this.tState - 2.4) / 1.2, 0, 1), dir = this.R[5] < 0 ? 1 : -1; this._rt = k * dir; } else this._rt = 0; return; }
     // a human balancing: feels the load, sees the heel, moves with a delay and at a limited speed
     const mg = this.crewKg * G, r = this.w[0] / D2R; this.aeroRoll = Maero; c.est += (this.F.sail[2] * -2.45 - c.est) * Math.min(1, dt / .45);
-    const drive = Math.hypot(this.F.sail[0], this.F.sail[2]), want = clamp(-c.est / 120, -1, 1) * -4, tgt = this.heelTarget === undefined ? (Math.abs(this.F.sail[2]) > 25 ? Math.sign(this.F.sail[2]) * 4 : 0) : this.heelTarget;
+    // while the tiller is held over to turn her away from the wind the sailor flattens her, or leans her a little to windward: upright she turns away much more willingly
+    c.away += (clamp((this.tillerCmd * Math.sign(this.awa || 0) - .35) / .35, 0, 1) - c.away) * Math.min(1, dt / .45);   // how long and how firmly it has been held over
+    const drive = Math.hypot(this.F.sail[0], this.F.sail[2]), want = clamp(-c.est / 120, -1, 1) * -4, tgt = this.heelTarget === undefined ? (Math.abs(this.F.sail[2]) > 25 ? Math.sign(this.F.sail[2]) * (4 - 11 * c.away * clamp((130 - Math.abs(this.awa)) / 30, 0, 1)) : 0) : this.heelTarget;
     if (c.h === undefined) c.h = heel; c.h += (heel - c.h) * Math.min(1, dt / .16); c.r = (c.r || 0) + (r - (c.r || 0)) * Math.min(1, dt / .12);
     let z = c.est * .92 / mg - (c.h - tgt) * .034 - c.r * .013; const mx = .97; z = clamp(z, -mx, mx); c.cmd += (z - c.cmd) * Math.min(1, dt / .14);
     const rate = Math.sign(c.cmd) === Math.sign(c.z) && Math.abs(c.z) > .5 ? 1.9 : 1.35; c.z += clamp(c.cmd - c.z, -rate * dt, rate * dt); const az = Math.abs(c.z); c.lean = clamp((az - .5) / .47, 0, 1);

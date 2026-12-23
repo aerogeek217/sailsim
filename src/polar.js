@@ -54,5 +54,7 @@ export const sheetFor = (boat, boom) => Math.max(2, boom - Math.max(0, boat.shee
 // Sheet the sail the way a competent sailor would, including hauling it across when by the lee.
 export function autoSheet(boat, best = bestTrim(boat)) {
   if (!best) return best; const b = boat.boom / D2R, lee = Math.sign(b) !== best.side && Math.abs(b) > 12 && Math.abs(boat.awa) < 168 && Math.abs(boat.awa) > 80;
-  boat.sheetCmd = lee ? 6 : sheetFor(boat, best.boom); return best;
+  // tiller hard over to turn away from the wind and she won't go: let the sail out until she does
+  const c01 = x => Math.max(0, Math.min(1, x)), aw = Math.abs(boat.awa || 0), f = c01((boat.crew.away - .45) / .45) * c01((aw - 24) / 14) * c01((boat.tw[2] - 4) / 3);
+  boat.sheetCmd = lee ? 6 : sheetFor(boat, Math.min(95, best.boom + f * 34)); return best;
 }
