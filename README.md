@@ -51,7 +51,7 @@ That writes `dist/sunfish-waynewood.html`. After changing the hull, foils, sail 
 - `src/race.js`: the course, the rules, the scoring and the computer sailors.
 - `src/polar.js`: best speeds and angles, and the automatic sail trim.
 - `src/main.js`, `src/ui.js`, `src/cameras.js`, `src/audio.js`: the game loop, controls, panels, views and sound.
-- `src/gfx/`: everything drawn in 3D. `flow.js` is the airflow view, `aids.js` the other training aids, and `fleet.js` the other boats and the start line.
+- `src/gfx/`: everything drawn in 3D. `boatmodel.js` is the hull, rig and sail cloth, `sailor.js` the sailor, `flow.js` the airflow view, `aids.js` the other training aids, and `fleet.js` the other boats and the start line.
 - `data/lake.json`: shoreline, terrain, trees and buildings, already packed. `tools/pack_data.py` shows how it was made; the original map downloads it reads are not in this repository.
 - `tools/`: the build and the tests.
 

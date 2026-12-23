@@ -5,20 +5,22 @@ const lerpT = (T, x) => { if (x <= T[0][0]) return T[0][1]; for (let i = 1; i < 
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 export const DIM = { L: 4.19, deck: 0.34, mastX: 1.02, tackFwd: 0.56, tackY: 1.20, foot: 3.9, luff: 4.1, aFoot: 6 * D2R, aLuff: 67 * D2R, boardX: 0.12, boardC: 0.235, boardL: 0.76, boardAR: 4.6, rudAR: 2.6, rudX: -2.17, rudA: 0.090, rudL: 0.41 };
 // ---- hull shape (shared with the 3-D model) ----
-// Lines follow the class rules plan and board diagram (13 3/8 in deck to hull at the trunk, narrow transom) and the topside
-// height measured from a side-on photo: about 17 cm amidships, 14 cm at the stern.
+// Lines follow the class rules plan and board diagram (13 3/8 in deck to hull at the trunk, narrow transom). The side height is
+// measured from two photos with the camera position worked out: about 8 cm at the stern, 13 cm a metre further forward, 16 cm
+// amidships. The deck overhangs the hull by about 4 cm all round.
 export const hull = {
   beam: x => { const t = (x + 2.095) / 4.19; return t < .46 ? .285 + .335 * Math.sin(Math.PI / 2 * Math.pow(Math.max(0, t) / .46, 1.52)) : .62 * Math.pow(Math.max(0, 1 - Math.pow((t - .46) / .54, 2.15)), .84); },       // half-beam at deck
-  chine: x => { const t = (x + 2.095) / 4.19; return hull.beam(x) * (t < .5 ? .91 : .91 - .32 * Math.pow((t - .5) / .5, 1.5)); },
-  keel: x => { const t = (x + 2.095) / 4.19; return t < .45 ? .055 * Math.pow((.45 - t) / .45, 1.8) : .205 * Math.pow((t - .45) / .55, 3.0); },
+  wall: x => { const b = hull.beam(x); return b - Math.min(.038, b * .4); },       // half-width of the hull just under the deck lip
+  chine: x => { const t = (x + 2.095) / 4.19; return hull.wall(x) * (t < .5 ? .955 : .955 - .32 * Math.pow((t - .5) / .5, 1.5)); },
+  keel: x => { const t = (x + 2.095) / 4.19; return t < .45 ? .070 * Math.pow((.45 - t) / .45, 1.8) : .205 * Math.pow((t - .45) / .55, 3.0); },
   chineY: x => hull.keel(x) + .112 * Math.pow(hull.chine(x) / .56, .85),
-  deck: x => { const t = (x + 2.095) / 4.19; return .283 + .092 * Math.pow(Math.max(0, (t - .35) / .65), 1.7) - .030 * Math.pow(Math.max(0, (.45 - t) / .45), 1.5); },   // edge of the deck
-  top: (x, z) => { const b = Math.max(.012, hull.beam(x)), q = Math.min(1, Math.abs(z) / b); return hull.deck(x) + .055 * Math.pow(b / .62, 1.3) * (1 - q * q); },           // crowned deck surface
+  deck: x => { const t = (x + 2.095) / 4.19; return .266 + .092 * Math.pow(Math.max(0, (t - .35) / .65), 1.7) - .070 * Math.pow(Math.max(0, (.45 - t) / .45), 1.3); },   // edge of the deck
+  top: (x, z) => { const b = Math.max(.012, hull.beam(x)), q = Math.min(1, Math.abs(z) / b); return hull.deck(x) + .066 * Math.pow(b / .62, 1.3) * (1 - q * q); },           // crowned deck surface
 };
 const voxels = (nx, nz) => {
   const VOX = [], dx = 4.19 / nx;
   for (let i = 0; i < nx; i++) {
-    const x = -2.095 + (i + .5) * dx, b = hull.beam(x), c = hull.chine(x), k = hull.keel(x), cy = hull.chineY(x), d = hull.deck(x), w = (b + c);
+    const x = -2.095 + (i + .5) * dx, b = hull.wall(x) / .96, c = hull.chine(x), k = hull.keel(x), cy = hull.chineY(x), d = hull.deck(x), w = (b + c);
     for (let j = 0; j < nz; j++) { const z = ((j + .5) / nz * 2 - 1) * (b * .96), bot = Math.abs(z) < c ? k + (cy - k) * Math.pow(Math.abs(z) / c, 1.25) : cy + (Math.abs(z) - c) / Math.max(.01, b - c) * .12, n = 3, h = (hull.top(x, z) - bot) / n; for (let l = 0; l < n; l++) VOX.push([x, bot + (l + .5) * h, z, dx * (2 * b * .96 / nz) * h, h, l === 0 ? 1 : 0, i]); }
   }
   VOX.nx = nx; VOX.nz = nz; return VOX;

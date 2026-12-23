@@ -1,6 +1,8 @@
 import * as THREE from 'three'; import { U, GLSL, FSQ, pass, rt, mat, half } from './common.js'; import { rng, NT, SG } from '../wind.js'; import { TILE, NW } from '../waves.js';
 export const HULL_GLSL = /* glsl */`
 float hBeam(float x){float t=(x+2.095)/4.19;if(t<0.||t>1.)return 0.;return t<.46?.285+.335*sin(1.5707963*pow(t/.46,1.52)):.62*pow(max(0.,1.-pow((t-.46)/.54,2.15)),.84);}
+float hWall(float x){float b=hBeam(x);return b-min(.038,b*.4);}
+float hDeck(float x){float t=(x+2.095)/4.19;return .266+.092*pow(max(0.,(t-.35)/.65),1.7)-.070*pow(max(0.,(.45-t)/.45),1.3);}
 `;
 const TB = 17.3, NB = 36, WN = 256, WC = .15;
 // short chop, too small to move the boat but essential to how water looks
@@ -38,7 +40,7 @@ void main(){ivec2 i=ivec2(gl_FragCoord.xy)+ivec2(sh);vec4 v=T(i);float vd=0.;for
  vec2 e=min(vUv,1.-vUv);float ed=smoothstep(0.,.09,min(e.x,e.y));float al=.35+6.*(1.-ed),dt=1./60.;float h=v.x*(2.-al*dt)/(1.+al*dt)-v.y/(1.+al*dt)-vd*(9.81/${WC.toFixed(3)})*dt*dt/(1.+al*dt);
  vec2 p=c+(vUv-.5)*${(WN * WC).toFixed(3)};vec2 q1=loc(p,m1),q0=loc(p,m0);float f1=foot(q1),f0=foot(q0);h+=(f1-f0)*k.x;for(int j=0;j<3;j++){if(j>=on)break;vec2 e=p-o1[j].xy;if(dot(e,e)<9.)h+=(foot(loc(p,o1[j]))-foot(loc(p,o0[j])))*ok[j].x;}h*=1.-f1*.25;h=clamp(h,-.35,.35)*mix(.9,1.,ed);float hb4=(T(i+ivec2(1,0)).x+T(i-ivec2(1,0)).x+T(i+ivec2(0,1)).x+T(i-ivec2(0,1)).x)*.25;h=mix(h,h+(hb4-v.x),.05);
  vec4 bl=(T(i+ivec2(1,0))+T(i-ivec2(1,0))+T(i+ivec2(0,1))+T(i-ivec2(0,1)))*.25;float fo=mix(v.z,bl.z,.045)*k.w,tu=mix(v.w,bl.w,.03)*.9982;float sp=k.y,n=h1(gl_FragCoord.xy+fract(uTime)*91.);
- float b=hBeam(clamp(q1.x,-2.09,2.09));float side=smoothstep(.17,.0,abs(abs(q1.y)-b-.04))*step(-2.05,q1.x)*smoothstep(1.9,1.2,q1.x)*smoothstep(-.6,.9,q1.x);float tr=smoothstep(.34,.18,abs(q1.y))*smoothstep(.32,.05,abs(q1.x+2.3));
+ float b=hWall(clamp(q1.x,-2.09,2.09));float side=smoothstep(.17,.0,abs(abs(q1.y)-b-.04))*step(-2.05,q1.x)*smoothstep(1.9,1.2,q1.x)*smoothstep(-.6,.9,q1.x);float tr=smoothstep(.34,.18,abs(q1.y))*smoothstep(.32,.05,abs(q1.x+2.3));
  fo+=(side*smoothstep(1.3,4.2,sp)*.10+tr*smoothstep(.9,3.6,sp)*.12)*step(.35,n)*(1.+k.z*2.);tu=max(tu,(tr+side*.5)*smoothstep(.3,1.6,sp));for(int j=0;j<3;j++){if(j>=on)break;vec2 e=p-o1[j].xy;if(dot(e,e)>9.)continue;vec2 q=loc(p,o1[j]);float t2=smoothstep(.34,.18,abs(q.y))*smoothstep(.32,.05,abs(q.x+2.3)),s2=ok[j].y;fo+=t2*smoothstep(.9,3.6,s2)*.12*step(.35,n);tu=max(tu,t2*smoothstep(.3,1.6,s2));}gl_FragColor=vec4(h,v.x,clamp(fo,0.,1.4),clamp(tu,0.,1.));}` });
     // camera-centred polar grid: fine nearby, coarse far away
     const na = Q.ringA, nr = Q.ringR, R = 1250, pos = new Float32Array((nr + 1) * na * 3), idx = []; this.dA = 6.2832 / na; const k = Math.log(R / 2.2 + 1) / nr; for (let j = 0; j <= nr; j++) { const rr = 2.2 * (Math.exp(j * k) - 1); for (let i = 0; i < na; i++) { const a = i / na * 6.283185, o = (j * na + i) * 3; pos[o] = rr; pos[o + 1] = Math.cos(a); pos[o + 2] = Math.sin(a); if (j < nr) { const b = j * na + i, c = j * na + (i + 1) % na; idx.push(b, b + na, c, c, b + na, c + na); } } }
@@ -49,7 +51,7 @@ uniform sampler2D uA0,uShel,uWk;uniform vec2 uCen,uGrid;uniform float uTexel;uni
 void main(){float r=position.x;vec2 P=uCen+r*position.yz;float cell=max(r*uGrid.x,(r+2.2)*uGrid.y),lod=max(0.,log2(cell/uTexel)+.4);vec4 a=textureLod(uA0,P/${TILE.toFixed(1)},lod);float s=textureLod(uShel,(P-vec2(-344.,-424.))/vec2(768.,1008.),0.).g;vec2 wq=(P-uWc.xy)/uWc.z+.5;float wk=0.;if(wq.x>0.&&wq.y>0.&&wq.x<1.&&wq.y<1.&&cell<1.2)wk=textureLod(uWk,wq,0.).x*smoothstep(1.2,.5,cell);
  vH=a.x*s;vP=P;vW=vec3(P.x+a.y*s*.75,vH+wk,P.y+a.z*s*.75);gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`, HULL_GLSL + /* glsl */`
 uniform sampler2D uA0,uA1,uB1,uWk,uRef;uniform vec4 uWc;uniform mat4 uRM,uBI[8];uniform vec2 uBP[8];uniform int uBN;uniform vec2 uFov,uFwd;uniform float uHs,uRefOn;varying vec3 vW;varying vec2 vP;varying float vH;
-void main(){for(int i=0;i<8;i++){if(i>=uBN)break;vec2 e=vW.xz-uBP[i];if(dot(e,e)>5.5)continue;vec3 bq=(uBI[i]*vec4(vW,1.)).xyz;float hb=hBeam(bq.x);if(hb>0.&&abs(bq.z)<hb-.015&&bq.y>.02&&bq.y<.255)discard;}
+void main(){for(int i=0;i<8;i++){if(i>=uBN)break;vec2 e=vW.xz-uBP[i];if(dot(e,e)>5.5)continue;vec3 bq=(uBI[i]*vec4(vW,1.)).xyz;float hb=hWall(bq.x);if(hb>0.&&abs(bq.z)<hb-.010&&bq.y>.02&&bq.y<hDeck(bq.x)+.02)discard;}
  vec2 P=vP;vec3 D=vW-uCam;float dist=length(D);vec3 V=-D/dist;vec3 sh=shelter(P);float lw=localWind(P),gn=gustN(P);float rip=smoothstep(.5,6.2,lw)*(.65+.05*lw);
  vec4 a=texture2D(uA1,P/${TILE.toFixed(1)}),b=texture2D(uB1,P/${TB.toFixed(1)});mat2 rt=mat2(.86,.51,-.51,.86);vec4 c=texture2D(uB1,rt*P/4.13+uWindV*uTime*.045);c.xy=c.xy*rt;
  vec2 wq=(P-uWc.xy)/uWc.z+.5;vec4 wk=vec4(0);vec2 ws=vec2(0);if(wq.x>.004&&wq.y>.004&&wq.x<.996&&wq.y<.996){float t=1./${WN}.;wk=texture2D(uWk,wq);ws=vec2(texture2D(uWk,wq+vec2(t,0)).x-texture2D(uWk,wq-vec2(t,0)).x,texture2D(uWk,wq+vec2(0,t)).x-texture2D(uWk,wq-vec2(0,t)).x)/(2.*${WC.toFixed(3)});}
