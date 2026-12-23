@@ -3,7 +3,9 @@ import { profile } from './wind.js';
 export const RHO = 1000, RHOA = 1.215, G = 9.81, D2R = Math.PI / 180;
 const lerpT = (T, x) => { if (x <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (x <= T[i][0]) { const a = T[i - 1], b = T[i]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); } return T[T.length - 1][1]; };
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
-export const DIM = { L: 4.19, deck: 0.34, mastX: 1.02, tackFwd: 0.56, tackY: 1.20, foot: 3.9, luff: 4.1, aFoot: 6 * D2R, aLuff: 67 * D2R, boardX: 0.12, boardC: 0.235, boardL: 0.76, boardAR: 4.6, rudAR: 2.6, rudX: -2.17, rudA: 0.090, rudL: 0.41 };
+// Mast and daggerboard slot are measured off the class rules' hardware drawing. The gooseneck is 19 1/2 in from the front of the boom, the tuning guide's setting for
+// 8 to 12 knots, which puts the front corner of the sail 46 cm ahead of the mast.
+export const DIM = { L: 4.19, deck: 0.34, mastX: 0.97, tackFwd: 0.46, tackY: 1.20, foot: 3.9, luff: 4.1, aFoot: 6 * D2R, aLuff: 67 * D2R, boardX: 0.12, boardC: 0.235, boardL: 0.76, boardAR: 4.6, rudAR: 2.6, rudX: -2.17, rudA: 0.090, rudL: 0.41 };
 // ---- hull shape (shared with the 3-D model) ----
 // Lines follow the class rules plan and board diagram (13 3/8 in deck to hull at the trunk, narrow transom). The side height is
 // measured from two photos with the camera position worked out: about 8 cm at the stern, 13 cm a metre further forward, 16 cm
@@ -54,11 +56,20 @@ export const NS = 8; export const STRIP = []; {
 }
 export const SAIL_AREA = STRIP.reduce((s, q) => s + q.A, 0);
 export const twistAt = (f, load) => (3 + 9 * load) * D2R * f;
-export const cp = a => a < 25 ? .33 + .05 * a / 25 : .38 + .11 * clamp((a - 25) / 65, 0, 1);
+// Where along the chord the force acts, against angle of attack, from our airflow solver with a 9% belly (tools/test_helm.mjs repeats it). A curved sail is pushed near its
+// middle at small angles, moves forward to about 40% as it is sheeted in, and back to the middle when the wind is square on.
+const CPt = [[0, .68], [4, .64], [8, .555], [12, .495], [16, .46], [20, .44], [25, .425], [35, .41], [50, .445], [70, .48], [90, .52]];
+export const cp = a => lerpT(CPt, a);
+// The daggerboard bends the water it leaves behind, so the rudder meets it at a smaller angle (about half the leeway with the board down, which is also what towing-tank
+// tests of keel yachts find) and about a tenth slower. s: share of the rudder that is behind the board, d: how far to one side the wake passes, metres. Sliding or
+// spinning, the rudder is clear of it
+export const downwash = (cl, ar, s, d) => 2 * cl / (Math.PI * ar) * s / (1 + (d / .6) ** 2), wake = (s, d) => (1 - .1 * s * Math.exp(-((d / .35) ** 2))) ** 2;
+// Sideways added mass of a hull section of draught d, kg per metre. A hull moving slightly sideways is turned toward its drift by the water it has to push aside
+export const slab = d => .5 * Math.PI * RHO * d * d;
 
 export class Boat {
   constructor(env, o = {}) {
-    this.env = env; this.vox = o.lite ? LITE : FULL; this.draft = new Float64Array(this.vox.nx); this.mHull = 74; this.crewKg = o.crewKg || 78; this.p = [0, .0, 0]; this.q = [1, 0, 0, 0]; this.v = [0, 0, 0]; this.w = [0, 0, 0];
+    this.env = env; this.vox = o.lite ? LITE : FULL; this.draft = new Float64Array(this.vox.nx); this.cen = new Float64Array(this.vox.nx); this.deep = new Float64Array(this.vox.nx); this.dw = 0; this.mHull = 74; this.crewKg = o.crewKg || 78; this.p = [0, .0, 0]; this.q = [1, 0, 0, 0]; this.v = [0, 0, 0]; this.w = [0, 0, 0];
     this.tiller = 0; this.tillerCmd = 0; this.sheet = 30; this.sheetCmd = 30; this.board = 1; this.boardCmd = 1; this.boom = 0; this.boomV = 0; this.fill = 0; this.load = 0;
     this.crew = { z: 0, x: -.45, lean: 0, side: 1, est: 0, cmd: 0 }; this.state = 'sail'; this.tState = 0; this.righting = false; this.F = {}; this.autoTrim = false; this.t = 0; this.splash = 0; this.aground = 0; this.strip = STRIP.map(() => ({ a: 0, v: 0, f: [0, 0, 0] })); this.awS = [0, 0, 0]; this.dist = 0;
     this._s = [0, 0, 0, 0, 0, 0]; this._w = [0, 0, 0, 0]; this._c = [0, 0]; this.sh = [1, 1, 0]; this.col = new Float64Array(13 * 5 * 6); this.R = new Float64Array(9);
@@ -84,12 +95,12 @@ export class Boat {
     const heel = this.heel, sail = this.state === 'sail';
     // --- water under the hull ---
     env.wind.shelter(p[0], p[2], this.sh); const ws = this.sh[1]; this.waveScale = ws;
-    let sub = 0, tot = 0, bowSub = 0, wx = 0, wz = 0, n = 0; const kD = 2300, VOX = this.vox, nX = VOX.nx, dX = 4.19 / nX, draft = this.draft.fill(0);
+    let sub = 0, tot = 0, bowSub = 0, wx = 0, wz = 0, n = 0; const kD = 2300, VOX = this.vox, nX = VOX.nx, dX = 4.19 / nX, draft = this.draft.fill(0), cen = this.cen.fill(0), deep = this.deep.fill(0); let col = 0, cz = 9;
     let last = -1, lx = 0, lz = 0;
     for (let i = 0; i < VOX.length; i++) {
       const q = VOX[i], W0 = p[0] + R[0] * q[0] + R[1] * q[1] + R[2] * q[2], W1 = p[1] + R[3] * q[0] + R[4] * q[1] + R[5] * q[2], W2 = p[2] + R[6] * q[0] + R[7] * q[1] + R[8] * q[2];
       if (last < 0 || Math.abs(W0 - lx) + Math.abs(W2 - lz) > .06) { waves.sample(W0, W2, ws, S); if (env.wake) S[0] += env.wake(W0, W2, this); lx = W0; lz = W2; last = i; }
-      const h = q[4], s = clamp((S[0] - W1) / h + .5, 0, 1); tot += q[3]; if (s <= 0) continue; sub += s * q[3]; wx += S[3] * s; wz += S[5] * s; n += s; draft[q[6]] += s * h / VOX.nz;
+      const h = q[4], s = clamp((S[0] - W1) / h + .5, 0, 1); tot += q[3]; if (s <= 0) continue; sub += s * q[3]; wx += S[3] * s; wz += S[5] * s; n += s; { const k = s * h / VOX.nz; draft[q[6]] += k; cen[q[6]] += k * q[2]; if (q[2] !== cz) { cz = q[2]; col = 0; } col += s * h; if (col > deep[q[6]]) deep[q[6]] = col; }
       const f = RHO * G * q[3] * s, nx = -S[1], nz = -S[2]; const fb = inv(f * nx, f, f * nz);
       // vertical damping, stronger when slamming down
       const ry = q[1] - CG[1], rx = q[0] - CG[0], vy = vb[1] + w[2] * rx - w[0] * q[2], wv = R[1] * S[3] + R[4] * S[4] + R[7] * S[5]; const rel = vy - wv; if (q[5]) { const A = q[3] / h; fb[1] -= A * s * rel * (kD / 3.6 + 380 * Math.abs(rel)); if (q[0] > .9 && rel < -.35) bowSub += s * -rel * A; }
@@ -103,20 +114,25 @@ export class Boat {
     const uu = Math.max(0, u), pl = clamp((uu - 2.1) / 2.2, 0, 1); const lift = Math.min(.55 * W, 26 * uu * uu * pl) * Math.min(1, wet) * upr; add(0, lift, 0, -.05 + .4 * pl, 0, 0); this.plane = pl;
     Mz += upr * 62 * Math.exp(-(((uu - 2.7) / .8) ** 2));                 // bow lifts climbing its own wave
     for (let i = 0; i < nX; i++) { const x = -2.095 + (i + .5) * dX, d = draft[i]; if (d < .002) continue; const vz = sway - w[1] * (x - CG[0]); add(0, 0, -.5 * RHO * .95 * d * dX * vz * Math.abs(vz) - 26 * d / .1 * dX * vz, x, .06, 0); }
+    // the water each slice of hull pushes aside turns her toward her drift; heeled, the wet part of the hull is a curved shape and adds to it
+    { let N = 0; for (let i = 0; i < nX; i++) { const d = draft[i]; if (d < .004) continue; const x = -2.095 + (i + .5) * dX, a = Math.max(0, i - 1), b = Math.min(nX - 1, i + 1), z = k => draft[k] < .004 ? cen[i] / d : cen[k] / draft[k]; N += slab(Math.min(deep[i], .3)) * dX * (sway - w[1] * (x - CG[0]) - u * (z(b) - z(a)) / ((b - a) * dX)); } N *= clamp(u, -5, 5) * clamp((up[1] - .5) * 4, 0, 1); My += N; this.F.hullTurn = N; }
     Mx -= w[0] * 34 * wet; My -= w[1] * 42 * wet; Mz -= w[2] * 30 * wet;
     // --- foils ---
-    const C = this._c; const foil = (x, yTop, len, chordA, ang, ar, name) => {
-      if (chordA < .004) { this.F[name] = [0, 0, 0]; return; } let fx = 0, fz = 0; const nS = 3; let al = 0;
+    const C = this._c; const foil = (x, yTop, len, chordA, ang, ar, name, slow = 1, bend = 0) => {
+      this.cl = 0; if (chordA < .004) { this.F[name] = [0, 0, 0]; return; } let fx = 0, fz = 0; const nS = 3; let al = 0;
       for (let k = 0; k < nS; k++) {
         const y = yTop - len * (k + .5) / nS, Wy = p[1] + R[3] * x + R[4] * y, wh = waves.height(p[0] + R[0] * x + R[1] * y, p[2] + R[6] * x + R[7] * y, ws), im = clamp((wh - Wy) / (len / nS) + .5, 0, 1); if (im <= 0) continue;
-        const vx = vb[0] - cur[0] - w[2] * (y - CG[1]), vz = sway - w[1] * (x - CG[0]) + w[0] * (y - CG[1]), sp2 = vx * vx + vz * vz; if (sp2 < 1e-5) continue;
-        const sp = Math.sqrt(sp2); let a = Math.atan2(vz, vx) - ang; if (a > Math.PI) a -= 6.2832; if (a < -Math.PI) a += 6.2832; al = a; foilCoef(a, ar, C); const q = .5 * RHO * sp2 * chordA / nS * im, L = q * C[0], D = q * C[1], ux = vx / sp, uz = vz / sp;
+        const vx = vb[0] - cur[0] - w[2] * (y - CG[1]), vz = sway - w[1] * (x - CG[0]) + w[0] * (y - CG[1]) - bend * vx, sp2 = vx * vx + vz * vz; if (sp2 < 1e-5) continue;
+        const sp = Math.sqrt(sp2); let a = Math.atan2(vz, vx) - ang; if (a > Math.PI) a -= 6.2832; if (a < -Math.PI) a += 6.2832; al = a; foilCoef(a, ar, C); const q = .5 * RHO * sp2 * slow * chordA / nS * im; this.cl += C[0] * im / nS; const L = q * C[0], D = q * C[1], ux = vx / sp, uz = vz / sp;
         // lift opposes the sideways component of motion: perpendicular to flow
         const lx = L * uz, lzz = -L * ux; add(-D * ux + lx, 0, -D * uz + lzz, x, y, 0); fx += -D * ux + lx; fz += -D * uz + lzz;
       }
       this.F[name] = [fx, 0, fz]; this.F[name + 'A'] = al / D2R;
     };
-    const bl = DIM.boardL * this.board; foil(DIM.boardX, 0, bl, bl * DIM.boardC, 0, Math.max(.6, DIM.boardAR * this.board), 'board'); foil(DIM.rudX, .06, DIM.rudL, DIM.rudA, this.tiller * 42 * D2R, DIM.rudAR, 'rud');
+    const bl = DIM.boardL * this.board; const bAR = Math.max(.6, DIM.boardAR * this.board), behind = clamp(bl / DIM.rudL, 0, 1); foil(DIM.boardX, 0, bl, bl * DIM.boardC, 0, bAR, 'board');
+    const aft = DIM.boardX - DIM.rudX, miss = u > .1 ? aft * Math.min(9, Math.abs(sway - w[1] * (DIM.rudX - CG[0])) / u) : 9;
+    this.dw += (downwash(this.cl, bAR, behind, miss) * (u > .1 ? 1 : 0) - this.dw) * Math.min(1, dt * Math.max(.3, u) / aft);   // it takes a moment for the bent water to reach the rudder
+    foil(DIM.rudX, .06, DIM.rudL, DIM.rudA, this.tiller * 42 * D2R, DIM.rudAR, 'rud', wake(behind, miss), this.dw);
     // board touching bottom
     const dep = env.lake ? env.lake.depth(p[0], p[2]) : 9; this.depth = dep; if (bl + .05 > dep && dep > 0) { const k = clamp((bl + .1 - dep) * 5, 0, 1.5); add(-vb[0] * 260 * k, 0, -vb[2] * 260 * k, 0, .1, 0); this.touch = 1; } else this.touch = 0;
     // --- wind and sail ---

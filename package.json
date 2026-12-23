@@ -13,10 +13,13 @@
     "test:trim": "node tools/test_trim.mjs",
     "test:arm": "node tools/test_arm_motion.mjs",
     "test:air": "node tools/test_air.mjs",
+    "test:helm": "node tools/test_helm.mjs",
     "test:capsize": "node tools/test_capsize.mjs 6",
     "test:page": "node tools/live.mjs plain",
     "test:course": "node tools/test_course.mjs",
     "test:race": "node tools/test_race.mjs 300 9 .35 9 5 1 club 1 -v",
+    "test:race-standard": "node tools/test_race.mjs 300 9 .35 9 3 1 club 2 -std -v",
+    "test:starts": "tools/starts.sh 9 15",
     "test:page-race": "node tools/live.mjs race"
   },
   "license": "UNLICENSED",

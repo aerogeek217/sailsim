@@ -1,5 +1,5 @@
 // Steady-state speed prediction from the same coefficients the live boat uses, plus "best trim right now".
-import { WINDAGE, STRIP, NS, DIM, sailCoef, foilCoef, hullDrag, twistAt, RHOA, RHO, G, D2R, cp } from './boat.js';
+import { WINDAGE, STRIP, NS, DIM, sailCoef, foilCoef, hullDrag, twistAt, RHOA, RHO, G, D2R, cp, downwash, wake } from './boat.js';
 import { profile } from './wind.js';
 const C = [0, 0];
 // forces from the sail for a wind given in boat axes (flow vector ax,az at 3 m, boat speed u, leeway lam), boom angle be; o=[Fx,Fz]
@@ -10,18 +10,19 @@ export function rigForce(wx, wz, u, vz, be, load, bad, o) {
     const f = Q * (C[1] * uz + C[0] * back * nz), g = Q * (C[1] * ux + C[0] * back * nx); X += g; Z += f; M += f * s.y; T += (s.le + s.c * (ia > 90 ? 1 - cp(180 - ia) : cp(ia))) * (g * sB + f * cB);
   } o[0] = X; o[1] = Z; o[2] = a0; o[3] = M; o[4] = T; return o; // o[3]: tipping moment about the waterline, o[4]: twist about the mast, which the sheet hands on to the hull
 }
-const F = [0, 0, 0, 0, 0];
+const F = [0, 0, 0, 0, 0], HULLTURN = 28;
 // The speed she settles at for a given wind, heading, boom angle and daggerboard, from the same coefficients as the full simulation but without waves or motion.
 // bad: the tack that presses the sail on the mast. Returns speed u, leeway in degrees, speed made good to windward v, and how far the sailor must hike.
 export function steady(tws, twa, crewKg, boom, board = 1, bad = false, u = Math.min(2, tws * .4) + .1, n = 60) {
-  const wx = -tws * Math.cos(twa * D2R), wz0 = -tws * Math.sin(twa * D2R) * (bad ? -1 : 1), be = (bad ? 1 : -1) * boom * D2R, W = (74 + crewKg) * G, bd = Math.max(.02, board), A = DIM.boardL * DIM.boardC * bd, AR = Math.max(.6, DIM.boardAR * bd), Ar = DIM.rudA; let vz = 0, load = .4, al = 0;
+  const wx = -tws * Math.cos(twa * D2R), wz0 = -tws * Math.sin(twa * D2R) * (bad ? -1 : 1), be = (bad ? 1 : -1) * boom * D2R, W = (74 + crewKg) * G, bd = Math.max(.02, board), A = DIM.boardL * DIM.boardC * bd, AR = Math.max(.6, DIM.boardAR * bd), Ar = DIM.rudA, behind = Math.min(1, DIM.boardL * bd / DIM.rudL); let dw = 0, vz = 0, load = .4, al = 0;
   for (let k = 0; k < n; k++) {
     rigForce(wx, wz0, u, vz, be, load, bad, F); const aw = Math.hypot(wx * .85 - u, wz0 * .85), X = F[0] + .5 * RHOA * WINDAGE[0] * aw * (wx * .85 - u), Zw = .5 * RHOA * WINDAGE[1] * aw * wz0 * .85, Z = F[1] + Zw; load += (Math.min(1.2, Math.abs(F[1]) / 330) - load) * .4;
-    const q = .5 * RHO * Math.max(.02, u * u), lam = Math.atan2(vz, u); foilCoef(lam, AR, C); const Sb = q * A * C[0], Db = q * A * C[1]; const hs = .5 * RHO * .95 * .06 * 3.6 * vz * Math.abs(vz) + 26 * .6 * 3.6 * vz;
-    // the rudder carries whatever keeps her from turning, so a raised board, which grips less, shows up as more helm, more drag and more leeway
-    const want = (-(DIM.mastX + .12) * F[1] + F[4] + .18 * Zw + (DIM.boardX + .12) * Sb + .12 * hs) / (-DIM.rudX - .12); foilCoef(al, DIM.rudAR, C); al = Math.max(-.33, Math.min(.33, al + .35 * (want / (q * Ar) - C[0]) / 3)); foilCoef(al, DIM.rudAR, C); const Sr = q * Ar * C[0], Dr = q * Ar * C[1];
-    const R = hullDrag(u, W) * 1.02 + (Db + Dr) - (Sb + Sr) * Math.sin(lam); u += Math.max(-.25, Math.min(.25, (X - R) / (24 + 40 * u))); if (u < .02) u = .02; vz += Math.max(-.1, Math.min(.1, (Z - Sb - Sr - hs) / (700 * u + 160)));
-  } const lee = Math.abs(Math.atan2(vz, u)) / D2R; return { u, lee, v: u * Math.cos((twa + lee) * D2R), reach: reach(Math.abs(F[3]), crewKg, u), a: F[2], helm: (al - Math.atan2(vz, u)) / D2R };
+    const q = .5 * RHO * Math.max(.02, u * u), lam = Math.atan2(vz, u); foilCoef(lam, AR, C); const Sb = q * A * C[0], Db = q * A * C[1]; const miss = (DIM.boardX - DIM.rudX) * Math.min(9, Math.abs(vz) / u); dw = downwash(C[0], AR, behind, miss); const hs = .5 * RHO * .95 * .06 * 3.6 * vz * Math.abs(vz) + 26 * .6 * 3.6 * vz;
+    // the rudder carries whatever keeps her from turning, so a raised board, which grips less, shows up as more helm, more drag and more leeway.
+    // The last two parts: the hull's own turn toward its drift, and the drive, which acts off to the low side when she heels
+    const want = (-(DIM.mastX + .12) * F[1] + F[4] + .18 * Zw + (DIM.boardX + .12) * Sb + .12 * hs + HULLTURN * u * vz + Math.sign(F[1]) * F[0] * 2.4 * Math.sin((3.5 + 4.5 * reach(Math.abs(F[3]), crewKg, u)) * D2R)) / (-DIM.rudX - .12), qr = q * wake(behind, miss); foilCoef(al, DIM.rudAR, C); al = Math.max(-.33, Math.min(.33, al + .35 * (want / (qr * Ar) - C[0]) / 3)); foilCoef(al, DIM.rudAR, C); const Sr = qr * Ar * C[0], Dr = qr * Ar * C[1];
+    const R = hullDrag(u, W) * 1.02 + (Db + Dr) - Sb * Math.sin(lam) - Sr * Math.sin(lam - dw); u += Math.max(-.25, Math.min(.25, (X - R) / (24 + 40 * u))); if (u < .02) u = .02; vz += Math.max(-.1, Math.min(.1, (Z - Sb - Sr - hs) / (700 * u + 160)));
+  } const lee = Math.abs(Math.atan2(vz, u)) / D2R; return { u, lee, v: u * Math.cos((twa + lee) * D2R), reach: reach(Math.abs(F[3]), crewKg, u), a: F[2], helm: (al - Math.atan2(vz, u) + dw) / D2R };   // helm: rudder angle, + = tiller toward the wind when u and the drift are to the same side
 }
 export const TWS = [1, 2, 3, 4, 5, 6, 7, 8.5, 10, 12, 14];
 export function polarAt(P, tws) { // blended row helpers
