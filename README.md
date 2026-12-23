@@ -36,7 +36,7 @@ Press **T**. The ones that need explaining:
 
 - **Air around the sail** solves the wind on a 3D grid round the sail while you sail (see below). Colour is speed and violet is spin. **Show it as smoke** lets smoke go upwind of the sail, which is better for watching eddies form. **Pressure on the sail** colours the cloth by the push at each spot.
 - **Sail trim** marks the best boom angle and daggerboard height in green on the helm dial.
-- **Coach** predicts the speed you would settle at as you are set now, and with each thing put right, then talks about whichever costs the most, with an amount and a direction. It also calls puffs before they arrive, calls wind shifts, and reviews each tack and jibe.
+- **Coach** predicts the speed you would settle at as you are set now, and with each thing put right, then talks about whichever costs the most, with an amount and a direction. It also calls puffs before they arrive, calls wind shifts, and reviews each tack and jibe. It only knows about wind that is already on the water upwind of you, as a sailor watching for dark patches would.
 
 ## How the airflow is worked out
 
