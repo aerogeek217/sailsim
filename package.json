@@ -1,0 +1,22 @@
+{
+  "type": "module",
+  "name": "sailsim",
+  "version": "1.0.0",
+  "description": "A Sunfish sailing simulator set on Waynewood Lake, Pennsylvania. Builds to one offline HTML file.",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "build:polar": "node tools/build.mjs --polar",
+    "test": "tools/tp.sh",
+    "test:lake": "node tools/test_lake.mjs 300 6.2 .5 25 1",
+    "test:flow": "node tools/test_flow.mjs",
+    "test:capsize": "node tools/test_capsize.mjs 6",
+    "test:page": "node tools/live.mjs plain"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@fontsource/barlow-semi-condensed": "^5.3.1",
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  },
+  "private": true
+}
