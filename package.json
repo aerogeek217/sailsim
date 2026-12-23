@@ -11,7 +11,10 @@
     "test:arm": "node tools/test_arm_motion.mjs",
     "test:flow": "node tools/test_flow.mjs",
     "test:capsize": "node tools/test_capsize.mjs 6",
-    "test:page": "node tools/live.mjs plain"
+    "test:page": "node tools/live.mjs plain",
+    "test:course": "node tools/test_course.mjs",
+    "test:race": "node tools/test_race.mjs 300 9 .35 9 5 1 club 1 -v",
+    "test:page-race": "node tools/live.mjs race"
   },
   "license": "UNLICENSED",
   "dependencies": {
