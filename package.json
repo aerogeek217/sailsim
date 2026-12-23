@@ -8,6 +8,7 @@
     "build:polar": "node tools/build.mjs --polar",
     "test": "tools/tp.sh",
     "test:lake": "node tools/test_lake.mjs 300 6.2 .5 25 1",
+    "test:arm": "node tools/test_arm_motion.mjs",
     "test:flow": "node tools/test_flow.mjs",
     "test:capsize": "node tools/test_capsize.mjs 6",
     "test:page": "node tools/live.mjs plain"
