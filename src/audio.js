@@ -1,6 +1,7 @@
 // All sound is synthesised: filtered noise for wind and water, snapping bursts for a flogging sail.
 export class Sound {
   constructor() { this.vol = .7; this.on = false; }
+  sleep(on) { const c = this.c; if (!c) return; if (on) c.suspend(); else c.resume(); }
   start() { if (this.c) { if (this.c.state === 'suspended') this.c.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = this.c = new A(), n = c.sampleRate * 4, b = this.nb = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); let p = 0; for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; p = p * .86 + w * .14; d[i] = w * .35 + p * 1.6; } for (let i = 0; i < 2000; i++) { const t = i / 2000; d[i] = d[i] * t + d[n - 2000 + i] * (1 - t); }
     this.out = c.createGain(); this.out.gain.value = this.vol; const lim = c.createDynamicsCompressor(); this.out.connect(lim); lim.connect(c.destination); const mk = (type, f, q, rate) => { const s = c.createBufferSource(); s.buffer = b; s.loop = true; s.playbackRate.value = rate; const F = c.createBiquadFilter(); F.type = type; F.frequency.value = f; F.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(F); F.connect(g); g.connect(this.out); s.start(0, Math.random() * 3); return { F, g }; };
     this.wind = mk('bandpass', 420, .7, .8); this.hiss = mk('bandpass', 1500, .8, 1); this.water = mk('bandpass', 620, .6, .55); this.gurgle = mk('bandpass', 260, 2.2, .4); this.rush = mk('highpass', 1800, .4, 1); this.flogT = 0; this.lapT = 1; this.on = true; }

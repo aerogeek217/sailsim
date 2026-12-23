@@ -22,6 +22,22 @@ A sailing simulator for a Sunfish, set on Waynewood Lake in Pennsylvania. It run
 
 The sail line also works by dragging the blue dot at the end of the boom on the helm dial, and Settings can trim the sail for you.
 
+### On a phone or tablet
+
+The page switches to thumb controls by itself on a touch screen (**Thumb controls** in Settings can force them on or off).
+
+| Control | What it does |
+| --- | --- |
+| Tiller slider, left thumb | Steers. Let go and the sailor holds her straight |
+| Sail slider, right thumb | Down pulls the sail in, up lets it out. White line: where the boom is. Green: where it should be |
+| Board slider | Raises and lowers the daggerboard |
+| Drag, pinch, tap twice on the lake | Look around, zoom, look ahead again |
+| Map | Wind, boat and course |
+| Hide | Clears everything but the faint sliders and a Show button |
+| Menu | Views, race, training aids, settings, help, pause, reset, the dial, full screen |
+
+It works upright or on its side. Phones start at low detail and step up if they have time to spare.
+
 **Reset** in the top bar puts you back in the middle of the lake and keeps your wind, course and settings. **Reset everything**, at the bottom of Settings, also puts those back to how they first were, apart from the graphics and volume.
 
 Set the wind by dragging the handles on the lake map: the numbered arrow for direction and speed, the white dots for how far it shifts, the large orange dot for gust strength, and the curved orange ripples on the far side for the time between gusts (in for often, out for seldom). A label says what each handle is set to. The dark patches moving over the water are the gusts. The boat can be dragged too, and so can the race course.
@@ -123,7 +139,7 @@ That writes `dist/sunfish-waynewood.html`. After changing the hull, foils, sail 
 npm test
 ```
 
-runs the main sailing checks. There are also `npm run test:page-open` (opens the page as a person would and checks the whitecaps), `test:page-steer` and `test:page-reset` (the steering direction and both resets, with real keys and clicks), `npm run test:lake` (an autopilot sails the real lake), `test:capsize`, `test:air` (the airflow against theory, measurements and random sailing), `test:trim` (sails either side of every recommended setting to see if it really is the fastest), `test:coach` (puts random faults on the boat and checks that doing what the coach says helps, by about as much as it claims, then checks its puff warnings, wind-shift calls and tack reviews against what really happens), `test:arm`, `test:helm` (the tiller angle, and standing starts), `test:waves`, `test:course` (courses that can and can't be sailed), `test:race` and `test:race-standard` (a whole race with every boat sailed by the computer), `test:starts`, `test:page`, `test:page-race`, `test:page-map` and `test:page-course`. The page tests use the built page through a real browser and need Playwright installed separately. `tools/races.sh` runs several races side by side. The other `tools/test_*.mjs` files can be run directly with `node`.
+runs the main sailing checks. There are also `npm run test:page-open` (opens the page as a person would and checks the whitecaps), `test:page-steer` and `test:page-reset` (the steering direction and both resets, with real keys and clicks), `test:phone`, `test:phone-look` and `test:phone-open` (real touches on imitation phones and tablets, with photos of every screen in `shots/`), `npm run test:lake` (an autopilot sails the real lake), `test:capsize`, `test:air` (the airflow against theory, measurements and random sailing), `test:trim` (sails either side of every recommended setting to see if it really is the fastest), `test:coach` (puts random faults on the boat and checks that doing what the coach says helps, by about as much as it claims, then checks its puff warnings, wind-shift calls and tack reviews against what really happens), `test:arm`, `test:helm` (the tiller angle, and standing starts), `test:waves`, `test:course` (courses that can and can't be sailed), `test:race` and `test:race-standard` (a whole race with every boat sailed by the computer), `test:starts`, `test:page`, `test:page-race`, `test:page-map` and `test:page-course`. The page tests use the built page through a real browser and need Playwright installed separately. `tools/races.sh` runs several races side by side. The other `tools/test_*.mjs` files can be run directly with `node`.
 
 ## Known limits
 
@@ -134,6 +150,7 @@ runs the main sailing checks. There are also `npm run test:page-open` (opens the
 - With the three bigger wave settings the shoreline stays as it is, so waves don't break on the beach.
 - The computer sailors still bump each other a few times in a crowded race, and now and then one of them needs a while to get away after a bad start or a penalty.
 - The other boats' wakes are only drawn when they're close to you, and their sails and sailors are drawn in less detail.
+- The phone version has only been tried on imitation phones in Chromium, not on a real phone and not in Safari.
 - Performance on real graphics hardware has not been measured. The page adjusts its own detail, and Settings can override it.
 
 ## Ideas for later

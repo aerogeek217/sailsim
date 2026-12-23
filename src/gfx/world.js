@@ -5,9 +5,10 @@ export const TIERS = {
   high: { name: 'High', pano: 4096, noise3: 64, cloudSteps: 72, skyTiles: 96, waveRes: 512, ringA: 320, ringR: 220, refl: .5, wake: 1, impostor: 160, treeDist: 1300, density: 1, brush: 14000, msaa: 4, shadow: 2048, stat: 4096, nearTrees: 28, nearR: 52, dpr: 1.5, minScale: .6 },
   ultra: { name: 'Ultra', pano: 4096, noise3: 64, cloudSteps: 80, skyTiles: 160, waveRes: 512, ringA: 420, ringR: 280, refl: .75, wake: 1, impostor: 192, treeDist: 1300, density: 1, brush: 18000, msaa: 4, shadow: 3072, stat: 4096, nearTrees: 60, nearR: 70, dpr: 2, minScale: .6 },
 };
-export function guessTier(gl) {
+// phone: start at the lowest and step up if there is time to spare, since a phone that runs out of memory shuts the page
+export function guessTier(gl, phone) {
   let s = ''; try { const e = gl.getExtension('WEBGL_debug_renderer_info'); s = e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); } catch (e) { } const c = navigator.hardwareConcurrency || 4; let t = 'medium';
-  if (/swiftshader|llvmpipe|basic render|software/i.test(s)) t = 'low'; else if (/RTX\s?(A\d|[2345]0[789]0|[45]0\d0)|RX\s?(6[789]|7[6789]|9\d)\d\d|Apple M\d+ (Max|Ultra)|M\d Max/i.test(s)) t = 'ultra'; else if (/RTX|GTX 1[06][678]0|RX\s?[567]\d\d\d|Radeon Pro|Apple M[2-9]|M\d Pro|Arc.*(A7|B5|1[34]0V)|Radeon.*[78]90M/i.test(s)) t = 'high'; else if (/Apple|Iris|Xe|Arc|Radeon|GeForce|Quadro/i.test(s)) t = 'medium'; else if (/Intel.*HD|Intel.*UHD|Mali|Adreno/i.test(s)) t = c >= 8 ? 'medium' : 'low'; return { tier: t, gpu: s };
+  if (/swiftshader|llvmpipe|basic render|software/i.test(s)) t = 'low'; else if (/RTX\s?(A\d|[2345]0[789]0|[45]0\d0)|RX\s?(6[789]|7[6789]|9\d)\d\d|Apple M\d+ (Max|Ultra)|M\d Max/i.test(s)) t = 'ultra'; else if (/RTX|GTX 1[06][678]0|RX\s?[567]\d\d\d|Radeon Pro|Apple M[2-9]|M\d Pro|Arc.*(A7|B5|1[34]0V)|Radeon.*[78]90M/i.test(s)) t = 'high'; else if (/Apple|Iris|Xe|Arc|Radeon|GeForce|Quadro/i.test(s)) t = 'medium'; else if (/Intel.*HD|Intel.*UHD|Mali|Adreno/i.test(s)) t = c >= 8 ? 'medium' : 'low'; return { tier: phone ? 'low' : t, gpu: s };
 }
 const tick = () => new Promise(r => setTimeout(r, 0));
 export class World {

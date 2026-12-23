@@ -26,7 +26,10 @@
     "test:page-course": "node tools/live.mjs course",
     "test:page-open": "node tools/test_open.mjs",
     "test:page-reset": "node tools/live.mjs reset",
-    "test:page-steer": "node tools/live.mjs steer"
+    "test:page-steer": "node tools/live.mjs steer",
+    "test:phone": "node tools/phone.mjs sail tall && node tools/phone.mjs more wide && node tools/phone.mjs fps wide",
+    "test:phone-look": "for s in tall wide small smallwide tablet tabletwide; do node tools/phone.mjs look $s; done",
+    "test:phone-open": "node tools/test_phone_open.mjs"
   },
   "license": "UNLICENSED",
   "dependencies": {
