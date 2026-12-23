@@ -143,7 +143,8 @@ export class Race {
     if (man && best[1] !== man.to) q.man = null;
     if (best[1] !== cur && !q.man) { const tack = Math.abs(tn) + best[2] < 180; q.man = { to: best[1], tack, t: T, turn: tack ? -cur : cur }; if (tack) a.tackAt = T; } q.hs = best[0]; q.an = best[2]; q.want = best[1];
     this.dodge(q, wd, up, T);
-    b.boardCmd = T > 0 && a.shifts > .5 ? Math.max(.3, bestBoard(q.an)) : 1;
+    if (q.man && q.man.tack && T - q.man.t > 12 && b.fwdSpeed < .6 && q.an > 75) Object.assign(q.man, { tack: false, turn: cur, t: T }); // she won't go through the wind: bear away and go round the other way
+    b.boardCmd = T > 0 && a.shifts > .5 && !(q.man && q.man.tack) && Math.abs(tn) > 62 ? Math.max(.3, bestBoard(Math.min(q.an, Math.abs(tn)))) : 1; // board down before turning up toward the wind, or she can't get through it
   }
   // last resort: about to hit someone, so let the sail out and steer for the widest gap
   dodge(q, wd, up, T) {

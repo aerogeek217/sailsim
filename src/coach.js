@@ -9,7 +9,7 @@ const deg = x => { x = Math.abs(x); return Math.max(3, x < 12 ? Math.round(x) : 
 const MISSED = 'That tack didn’t make it through the wind. Start with more speed, and push the tiller all the way over until the sail fills on the new side.';
 export class Coach {
   constructor() { this.reset(); }
-  reset() { this.t = 0; this.s = {}; this.g = {}; this.cur = null; this.since = 0; this.said = 0; this.list = []; this.turn = 99; this.log = []; this.man = null; this.note = null; this.slowDir = null; this.tacked = -99; this.puff = null; this.side = 0; this.miss = null; this.lT = -1; }
+  reset() { this.t = 0; this.s = {}; this.g = {}; this.cur = null; this.since = 0; this.said = 0; this.list = []; this.turn = 99; this.log = []; this.man = null; this.note = null; this.slowDir = null; this.tacked = -99; this.puff = null; this.side = 0; this.miss = null; this.lT = -1; this.pT = -99; }
   ease(k, v, dt, tau = 2) { const s = this.s; s[k] = s[k] === undefined ? v : s[k] + (v - s[k]) * (1 - Math.exp(-dt / tau)); return s[k]; }
   // c: { b, P, best, wind, tgt, goal: true when the player is racing or has asked for laylines }
   step(dt, c) {
@@ -56,9 +56,10 @@ export class Coach {
   }
   // Puffs drift downwind with the wind, so the one that will hit in five seconds is already on the water upwind of the boat
   forecast(dt, { b, best, wind }, ta) {
-    if (!wind || !wind.windVec) return; const q = this.puff; if (q) { q.in -= dt; if (q.in < -1.2) { this.puff = null; this.quiet = 6; } return; } this.quiet = (this.quiet || 0) - dt; this.fT = (this.fT || 0) - dt; if (this.quiet > 0 || this.fT > 0) return; this.fT = .4;
+    if (!wind || !wind.windVec) return; const q = this.puff; if (q) { q.in -= dt; if (q.in < -1.2) { this.puff = null; this.quiet = 4; } return; } this.quiet = (this.quiet || 0) - dt; this.fT = (this.fT || 0) - dt; if (this.quiet > 0 || this.fT > 0) return; this.fT = .4;
     const [gx, gz] = wind.windVec(wind.dir), G = Math.max(.6, wind.speed) * .9, o = this._o || (this._o = [0, 0, 0, 0]), at = t => { wind.at(b.p[0] + (b.v[0] - gx * G) * t, b.p[2] + (b.v[2] - gz * G) * t, o, true); return o[2]; }, s0 = at(0); let m = 0, tm = 0, on = 0; for (let t = 1; t <= 8; t += .5) { const s = at(t); if (s > m) { m = s; tm = t; } if (!on && s > s0 * 1.15) on = t; } const here = b.tw[2] / Math.max(.2, s0), rise = m / s0, s1 = m * here, hike = best ? best.reach * rise * rise : 0;
-    if (rise > 1.22 && on >= 2 && s1 > 3) { const hard = hike > REACH * .95 && ta < 125; this.puff = { in: on, peak: tm, from: b.tw[2], to: s1, say: hard, text: `A puff is ${sec(on)} away, up to ${Math.round(s1 * KT)} knots. Let the sail out as it hits${ta < 70 ? ' and turn a few degrees toward the wind' : ''}.` }; }
+    if (rise > 1.22 && on >= 2 && s1 > 3) { const hard = hike > REACH * .95 && ta < 125; const say = hard && (this.t - (this.pT ?? -99) > 30 || s1 > 1.15 * this.pS); if (say) { this.pT = this.t; this.pS = s1; } // one warning in a run of similar puffs is enough
+      this.puff = { in: on, peak: tm, from: b.tw[2], to: s1, say, text: `A puff is ${sec(on)} away, up to ${Math.round(s1 * KT)} knots. Let the sail out as it hits${ta < 70 ? ' and turn a few degrees toward the wind' : ''}.` }; }
   }
   // Will the shift last? The average direction over the next dozen seconds, from the air already on its way, against the long average. sg: which way counts as against her
   lasts({ b, wind }, sg) {

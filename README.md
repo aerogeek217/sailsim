@@ -103,7 +103,7 @@ runs the main sailing checks. There are also `npm run test:lake` (an autopilot s
 ## Known limits
 
 - The lake's depth is invented; no depth survey was available.
-- Tacking works up to about 16 knots of wind if the sail is kept in. At 19 knots the boat stalls partway through, which may be stricter than a real Sunfish.
+- Tacking works up to about 17 knots of wind if the sail is kept in, less if it is let out. At 19 knots the boat stalls partway through, which may be stricter than a real Sunfish.
 - Hull shape, water drag and the daggerboard come from class dimensions, photos and general sailing knowledge, not from instrumented tests of a real Sunfish. Sail forces past the stall are measured, but on a Laser. The coach's advice is right for this simulator, and agrees with a published tuning guide where the two overlap.
 - The computer sailors still bump each other a few times in a crowded race, and now and then one of them needs a while to get away after a bad start or a penalty.
 - The other boats' wakes are only drawn when they're close to you, and their sails and sailors are drawn in less detail.
