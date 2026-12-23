@@ -70,11 +70,11 @@ export const slab = d => .5 * Math.PI * RHO * d * d;
 export class Boat {
   constructor(env, o = {}) {
     this.env = env; this.vox = o.lite ? LITE : FULL; this.draft = new Float64Array(this.vox.nx); this.cen = new Float64Array(this.vox.nx); this.deep = new Float64Array(this.vox.nx); this.dw = 0; this.mHull = 74; this.crewKg = o.crewKg || 78; this.p = [0, .0, 0]; this.q = [1, 0, 0, 0]; this.v = [0, 0, 0]; this.w = [0, 0, 0];
-    this.tiller = 0; this.tillerCmd = 0; this.sheet = 30; this.sheetCmd = 30; this.board = 1; this.boardCmd = 1; this.boom = 0; this.boomV = 0; this.fill = 0; this.load = 0;
+    this.tiller = 0; this.tillerCmd = 0; this.helm = 0; this.awa = 0; this.sheet = 30; this.sheetCmd = 30; this.board = 1; this.boardCmd = 1; this.boom = 0; this.boomV = 0; this.fill = 0; this.load = 0;
     this.crew = { z: 0, x: -.45, lean: 0, side: 1, est: 0, cmd: 0, away: 0 }; this.state = 'sail'; this.tState = 0; this.righting = false; this.F = {}; this.autoTrim = false; this.t = 0; this.splash = 0; this.aground = 0; this.strip = STRIP.map(() => ({ a: 0, v: 0, f: [0, 0, 0] })); this.awS = [0, 0, 0]; this.dist = 0;
     this._s = [0, 0, 0, 0, 0, 0]; this._w = [0, 0, 0, 0]; this._c = [0, 0]; this.sh = [1, 1, 0]; this.col = new Float64Array(13 * 5 * 6); this.R = new Float64Array(9);
   }
-  place(x, z, head) { const a = -(head - 90) * D2R / 2; this.q = [Math.cos(a), 0, Math.sin(a), 0]; this.p = [x, -.07, z]; this.v = [0, 0, 0]; this.w = [0, 0, 0]; this.boom = 0; this.boomV = 0; this.state = 'sail'; this.tState = 0; this.crew.z = 0; this.crew.est = 0; this.crew.away = 0; this.crew.lean = 0; this.fill = 0; this.rot(); }
+  place(x, z, head) { const a = -(head - 90) * D2R / 2; this.q = [Math.cos(a), 0, Math.sin(a), 0]; this.p = [x, -.07, z]; this.v = [0, 0, 0]; this.w = [0, 0, 0]; this.boom = 0; this.boomV = 0; this.state = 'sail'; this.tState = 0; this.crew.z = 0; this.crew.est = 0; this.crew.away = 0; this.crew.lean = 0; this.fill = 0; this.helm = 0; this.rot(); }
   rot() { const [w, x, y, z] = this.q, R = this.R; R[0] = 1 - 2 * (y * y + z * z); R[1] = 2 * (x * y - w * z); R[2] = 2 * (x * z + w * y); R[3] = 2 * (x * y + w * z); R[4] = 1 - 2 * (x * x + z * z); R[5] = 2 * (y * z - w * x); R[6] = 2 * (x * z - w * y); R[7] = 2 * (y * z + w * x); R[8] = 1 - 2 * (x * x + y * y); }
   get heading() { return (Math.atan2(this.R[0], -this.R[6]) / D2R + 360) % 360; }
   get heel() { return Math.atan2(-this.R[5], this.R[4]) / D2R; }        // + = starboard side down
@@ -170,6 +170,9 @@ export class Boat {
     const g1 = 61 * G, g2 = 13 * G; add(-g1 * up[0], -g1 * up[1], -g1 * up[2], -.12, .2, 0); { const x = xm - 1.1 * cb, z = 1.1 * sb; add(-g2 * up[0], -g2 * up[1], -g2 * up[2], x, 1.75, z * .8); }
     this.shore(dt, add, inv, vb);
     if (this.push && this.push.length) { for (const f of this.push) { const b = inv(f[0], 0, f[1]), x = f[2] - p[0], z = f[3] - p[2]; add(b[0], 0, b[2], R[0] * x + R[6] * z, .22, R[2] * x + R[8] * z); } }
+    // The tiller angle that would just stop her turning: what the sailor feels as pull on the tiller. It leaves out the turning resistance of the turn she is already making
+    { const lift = ar => { foilCoef(.08, ar, C); return C[0] / .08; }, S = Math.max(.35, Math.abs(u)), arm = CG[0] - DIM.rudX, a1 = lift(DIM.rudAR), bA = bl * DIM.boardC, b1 = bA > .004 ? lift(bAR) : 0, per = .5 * RHO * S * S * DIM.rudA * wake(behind, miss) * a1 * arm * 42 * D2R, spin = 42 * wet + .5 * RHO * S * (DIM.rudA * a1 * arm * arm + bA * b1 * (DIM.boardX - CG[0]) ** 2);
+      const want = this.state === 'sail' && u > .4 ? clamp(this.tiller - (My + spin * w[1]) / per, -.9, .9) * clamp((u - .4) / .5, 0, 1) : 0; this.helm += (want - this.helm) * Math.min(1, dt / .35); }
     // --- integrate ---
     const m = this.mHull + (sail ? this.crewKg : 0), a = [Fx / (m * 1.06), Fy / (m * 1.0 + 95 * wet), Fz / (m * 1.0 + 45 * wet)], aw = rot(a[0], a[1], a[2]);
     for (let i = 0; i < 3; i++) { v[i] += aw[i] * dt; p[i] += v[i] * dt; }

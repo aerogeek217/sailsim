@@ -52,7 +52,9 @@ A Sunfish wants to turn into the wind, and more so the harder it blows and the m
 | 17 knots | about 6° |
 | 10 knots, letting her heel 19° | about 7° |
 
-Let go and she turns into the wind. From a standstill in a strong wind she may swing up even with the tiller hard over; let the sail out until she turns away, then pull it in as she speeds up. The automatic trim, the sailor's weight and the coach all do the same.
+When you let go of the steering keys, the sailor's hand goes straight to the angle that balances her and leans harder in each gust; in 16 knots at 30° off the wind that is about 6 to 14°. The dial shows how far the tiller is from the middle. Turn off **Hold course** in Settings and the tiller stays wherever you leave it instead.
+
+With the tiller centered she turns into the wind. From a standstill in a strong wind she may swing up even with the tiller hard over; let the sail out until she turns away, then pull it in as she speeds up. The automatic trim, the sailor's weight and the coach all do the same.
 
 ## Waves
 
@@ -119,7 +121,7 @@ That writes `dist/sunfish-waynewood.html`. After changing the hull, foils, sail 
 npm test
 ```
 
-runs the main sailing checks. There are also `npm run test:lake` (an autopilot sails the real lake), `test:capsize`, `test:air` (the airflow against theory, measurements and random sailing), `test:trim` (sails either side of every recommended setting to see if it really is the fastest), `test:coach` (puts random faults on the boat and checks that doing what the coach says helps, by about as much as it claims, then checks its puff warnings, wind-shift calls and tack reviews against what really happens), `test:arm`, `test:helm` (the tiller angle, and standing starts), `test:waves`, `test:course` (courses that can and can't be sailed), `test:race` and `test:race-standard` (a whole race with every boat sailed by the computer), `test:starts`, `test:page`, `test:page-race`, `test:page-map` and `test:page-course`. The page tests use the built page through a real browser and need Playwright installed separately. `tools/races.sh` runs several races side by side. The other `tools/test_*.mjs` files can be run directly with `node`.
+runs the main sailing checks. There are also `npm run test:page-open` (opens the page as a person would and checks the whitecaps), `npm run test:lake` (an autopilot sails the real lake), `test:capsize`, `test:air` (the airflow against theory, measurements and random sailing), `test:trim` (sails either side of every recommended setting to see if it really is the fastest), `test:coach` (puts random faults on the boat and checks that doing what the coach says helps, by about as much as it claims, then checks its puff warnings, wind-shift calls and tack reviews against what really happens), `test:arm`, `test:helm` (the tiller angle, and standing starts), `test:waves`, `test:course` (courses that can and can't be sailed), `test:race` and `test:race-standard` (a whole race with every boat sailed by the computer), `test:starts`, `test:page`, `test:page-race`, `test:page-map` and `test:page-course`. The page tests use the built page through a real browser and need Playwright installed separately. `tools/races.sh` runs several races side by side. The other `tools/test_*.mjs` files can be run directly with `node`.
 
 ## Known limits
 

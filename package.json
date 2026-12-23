@@ -23,7 +23,8 @@
     "test:starts": "tools/starts.sh 9 15",
     "test:page-race": "node tools/live.mjs race",
     "test:page-map": "node tools/live.mjs map",
-    "test:page-course": "node tools/live.mjs course"
+    "test:page-course": "node tools/live.mjs course",
+    "test:page-open": "node tools/test_open.mjs"
   },
   "license": "UNLICENSED",
   "dependencies": {

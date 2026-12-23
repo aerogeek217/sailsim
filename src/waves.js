@@ -31,9 +31,9 @@ export class Waves {
     this.tick -= dt; const first = !this.act.length; if (this.tick <= 0) { this.tick = .5; this.target(U, dir); }
     const r = first ? 1 : 1 - Math.exp(-dt / 7); let e = 0;
     for (const q of this.c) { q.ph += q.w * dt; if (q.ph > 6.283185) q.ph -= 6.283185; q.a += (q.at - q.a) * r; e += q.a * q.a / 2; }
-    // how sharp the crests are, leaving out ripples much shorter than the main waves: used to decide where they break
-    this.kb = 5 * this.wp * this.wp / G; let m = 0; for (const q of this.act) { const g = q.a * q.k * Math.exp(-((q.k / this.kb) ** 2)); m += g * g / 2; } this.mb = Math.sqrt(m) || 1e-6; this.hs = 4 * Math.sqrt(e);
     if (this.tick === .5 || first) this.act = this.c.slice().sort((a, b) => b.a - a.a).slice(0, NW);
+    // how sharp the crests are, leaving out ripples much shorter than the main waves: used to decide where they break
+    this.kb = 5 * this.wp * this.wp / G; let m = 0; for (const q of this.act) { const g = q.a * q.k * Math.exp(-((q.k / this.kb) ** 2)); m += g * g / 2; } this.mb = Math.max(1e-3, Math.sqrt(m)); this.hs = 4 * Math.sqrt(e);
     const d = this.data; for (let i = 0; i < NW; i++) { const q = this.act[i]; d[4 * i] = q.kx; d[4 * i + 1] = q.kz; d[4 * i + 2] = q.a; d[4 * i + 3] = q.ph; }
   }
   // out: [height, slopeX, slopeZ, velX, velY, velZ]
