@@ -1,6 +1,8 @@
 # Sunfish on Waynewood Lake
 
-A sailing simulator for a Sunfish, set on Waynewood Lake in Pennsylvania. It runs in a desktop browser and builds to one HTML file that works offline.
+A sailing simulator for a Sunfish, set on Waynewood Lake in Pennsylvania. It runs in a browser on a laptop, phone or tablet, and builds to one HTML file that works offline.
+
+![A Sunfish with a blue and green sail heading across the lake, with the lake map on the left, the helm dial on the right and the coach's advice along the bottom](docs/laptop.jpg)
 
 **To sail:** download `dist/sunfish-waynewood.html` and open it in Chrome, Edge, Firefox or Safari.
 
@@ -23,6 +25,8 @@ A sailing simulator for a Sunfish, set on Waynewood Lake in Pennsylvania. It run
 The sail line also works by dragging the blue dot at the end of the boom on the helm dial, and Settings can trim the sail for you.
 
 ### On a phone or tablet
+
+<img src="docs/phone.jpg" width="280" alt="The same boat on a phone, with thumb sliders for the tiller, the daggerboard and the sail">
 
 The page switches to thumb controls by itself on a touch screen (**Thumb controls** in Settings can force them on or off).
 
