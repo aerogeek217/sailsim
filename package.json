@@ -6,6 +6,7 @@
   "scripts": {
     "build": "node tools/build.mjs",
     "build:air": "tools/build_air.sh",
+    "build:pictures": "node tools/pictures.mjs && node tools/build.mjs",
     "build:polar": "node tools/build_polar.mjs",
     "test": "tools/tp.sh",
     "test:lake": "node tools/test_lake.mjs 300 6.2 .5 25 1",
@@ -26,6 +27,7 @@
     "test:page-course": "node tools/live.mjs course",
     "test:life": "node tools/test_life.mjs 20",
     "test:race-life": "LIFE=1 node tools/test_race.mjs 180 13 .35 9 6 1 fast 2 -std -v",
+    "test:page-marina": "node tools/live.mjs marina",
     "test:page-boat": "node tools/live.mjs boat",
     "test:beach": "node tools/test_beach.mjs",
     "test:page-place": "node tools/live.mjs place",

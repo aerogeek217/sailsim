@@ -23,7 +23,7 @@ const lateen = () => {
   for (let i = 0; i < NS; i++) { const y = (i + .5) / NS * hy, le = -tackFwd + y / Math.tan(aLuff), te = y < cy ? -tackFwd + y / Math.tan(aFoot) : cx + (hx - cx) * (y - cy) / (hy - cy); S.push({ y: tackY + y, f: y / hy, le, c: te - le, A: (te - le) * hy / NS }); } return S;
 };
 export const SUNFISH = {
-  id: 'sunfish', name: 'Sunfish', many: 'Sunfish', about: 'The boat it all began with: a low, simple hull and one big, forgiving sail.', DIM: SD, hull: sh, strips: lateen(), ends: [-2.09, 2.08, 2.07], well: [-.15, -1.02, .32], rudAt: -2.125, tiller: [.99, .377, 0], tall: 5.9, ce: 2.55,
+  id: 'sunfish', name: 'Sunfish', many: 'Sunfish', about: 'Simple and forgiving', DIM: SD, hull: sh, strips: lateen(), ends: [-2.09, 2.08, 2.07], well: [-.15, -1.02, .32], rudAt: -2.125, tiller: [.99, .377, 0], tall: 5.9, ce: 2.55,
   vang: false, badTack: true, sheet: [3, 105],
   mHull: 74, hullKg: 61, hullAt: [-.12, .2], rigKg: 13, rigUp: 1.75, rigBack: 1.1, inertia: [78, 165, 250], added: [95, 45], cg: [-.12, .5, 0],
   afloat: .15, boomI: 15, boomW: [9, 1.35], sparLift: [[0, 1.6, .002], [0, 2.7, .002], [1.3, 1.4, .0018], [2.9, 1.55, .0024], [-.1, 2.3, .0018], [.8, 4.3, .0026]],   // floating spars: [metres behind the mast, height, volume]
@@ -59,7 +59,7 @@ const LD = { L: 4.23, deck: .37, mastX: 1.065, tackFwd: .0, tackY: 1.0, foot: 2.
 // Published force coefficients for this sail are worked out on its nominal 7.06 square metres, so that is what the strips add up to
 const sloop = () => { const hy = LUFF * Math.cos(8 * D2R), S = []; for (let i = 0; i < NS; i++) { const f = (i + .5) / NS, c = cub(LW, f * 4); S.push({ y: LD.tackY + f * hy, f, le: .05 + f * hy * Math.tan(LD.rake) + .30 * Math.sin(Math.PI * .62 * f) * f, c, A: c * hy / NS }); } const k = 7.06 / S.reduce((s, q) => s + q.A, 0); for (const q of S) q.A *= k; return S; };
 export const LASER = {
-  id: 'laser', name: 'Laser', many: 'Lasers', about: 'About the Sunfish’s size but quicker and twitchier, with a mast that bends. The vang, the line that holds the boom down, shapes the sail.', DIM: LD, hull: lh, strips: sloop(), ends: [-2.11, 2.10, 2.09], well: [-.145, -1.414, .29], rudAt: -2.15, tiller: [1.0, .432, 0], tall: 7.0, ce: 2.85,
+  id: 'laser', name: 'Laser', many: 'Lasers', about: 'Faster and tippier', DIM: LD, hull: lh, strips: sloop(), ends: [-2.11, 2.10, 2.09], well: [-.145, -1.414, .29], rudAt: -2.15, tiller: [1.0, .432, 0], tall: 7.0, ce: 2.85,
   widths: LW, vang: true, badTack: false, sheet: [8, 110],   // sheeted right in, the end of the boom sits over the corner of the transom; with no stays to stop it, it can go out past square
   mHull: 80, hullKg: 68, hullAt: [-.19, .22], rigKg: 12, rigUp: 2.6, rigBack: .45, inertia: [82, 170, 255], added: [95, 45], cg: [-.12, .5, 0],
   afloat: .163, boomI: 10, boomW: [5.4, 1.35], sparLift: [[0, 1.6, .003], [.1, 2.7, .003], [.25, 3.9, .0026], [.55, 5.6, .0024], [1.3, 1.0, .002], [2.6, 1.0, .002]],
