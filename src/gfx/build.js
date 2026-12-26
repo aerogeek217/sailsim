@@ -18,19 +18,36 @@ export class Geo {
   blob(x, y, z, rx, ry, rz, col, mt = 0, n = 8, f) { const rows = []; for (let j = 0; j <= n; j++) { const t = j / n * Math.PI, r = []; for (let k = 0; k <= n * 2; k++) { const a = k / (n * 2) * 6.28319, q = f ? f(t, a) : 1; r.push([x + Math.sin(t) * Math.cos(a) * rx * q, y + Math.cos(t) * ry * q, z + Math.sin(t) * Math.sin(a) * rz * q]); } rows.push(r); } this.loft(rows, col, mt, true); }
   geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute('mt', new THREE.Float32BufferAttribute(this.m, 3)); g.setIndex(this.i); return g; }
 }
-export const worldMat = (o = {}) => mat(/* glsl */`attribute vec3 color,mt;varying vec3 vW,vN,vC,vM;uniform float uFlag;void main(){mat4 M=modelMatrix;vC=color;
+export const worldMat = (o = {}) => mat(/* glsl */`attribute vec3 color,mt;
+#if defined(FLAP)||defined(TINT)
+attribute vec3 aw;
+#endif
+varying vec3 vW,vN,vC,vM;uniform float uFlag;void main(){mat4 M=modelMatrix;vC=color;
 #ifdef USE_INSTANCING
  M=M*instanceMatrix;
 #endif
-#ifdef USE_INSTANCING_COLOR
+#if defined(USE_INSTANCING_COLOR)&&!defined(TINT)
  vC*=instanceColor;
 #endif
- vec4 w=M*vec4(position,1.);
+ vec3 P=position,No=normal;
+#ifdef FLAP
+ // wings: mt.y is how far out along the wing (left is minus), mt.z where the wrist is; aw holds the angle of the inner and outer parts and how far they're drawn in
+ if(mt.z>0.){float q=abs(mt.y),sg=mt.y<0.?-1.:1.,i=min(q,mt.z),u=q-i,c1=cos(aw.x),n1=sin(aw.x),c2=cos(aw.y),n2=sin(aw.y);P.z+=sg*(i*c1*(1.-.3*aw.z)+u*c2*(1.-.75*aw.z)-q);P.y+=i*n1+u*n2;P.x-=aw.z*(u*.85-i*.12);float c=u>0.?c2:c1,n=u>0.?n2:n1;No=vec3(No.x,No.y*c+sg*No.z*n,No.z*c-sg*No.y*n);}
+#endif
+ vec4 w=M*vec4(P,1.);
 #ifdef FLAG
  float k=mt.y;float a=sin(uTime*7.-k*5.+w.x)*k*.16;w.xyz+=vec3(-uWindV.y,0.,uWindV.x)*a+vec3(0.,-k*k*.10/(1.+uFlag*.12),0.);
 #endif
- vW=w.xyz;vN=normalize(mat3(M)*normal);vM=mt;gl_Position=projectionMatrix*viewMatrix*w;}`.replace('uniform float uFlag;', 'uniform float uFlag,uTime;uniform vec2 uWindV;'), /* glsl */`varying vec3 vW,vN,vC,vM;
-void main(){vec3 N=normalize(vN)*(gl_FrontFacing?1.:-1.);vec3 V=normalize(uCam-vW);vec3 c=vC;float m=floor(vM.x+.5);vec2 u=vM.yz;float gl=0.,ao=1.;float fw=fwidth(u.x)+fwidth(u.y);
+ vW=w.xyz;vN=normalize(mat3(M)*No);vM=mt;
+#ifdef TINT
+ if(mt.x>19.5){vC*=aw;vM.x-=20.;}else if(mt.x>9.5){vC*=instanceColor;vM.x-=10.;}
+#endif
+gl_Position=projectionMatrix*viewMatrix*w;}`.replace('uniform float uFlag;', 'uniform float uFlag,uTime;uniform vec2 uWindV;'), /* glsl */`varying vec3 vW,vN,vC,vM;
+void main(){vec3 N=normalize(vN)*(gl_FrontFacing?1.:-1.);vec3 V=normalize(uCam-vW);
+#ifdef SAIL
+ if(dot(N,V)<0.)N=-N;
+#endif
+ vec3 c=vC;float m=floor(vM.x+.5);vec2 u=vM.yz;float gl=0.,ao=1.;float fw=fwidth(u.x)+fwidth(u.y);
  if(m==1.){float r=fract(u.y/.125);float e=smoothstep(.0,.12+fw*4.,r)*mix(1.,.9,r);c*=mix(1.,.62+.38*e,exp(-fw*14.));c*=.93+.1*vnoise(vec2(u.x*1.5,floor(u.y/.125)*3.7));}
  else if(m==2.){float ro=floor(u.y/.16);float x=u.x/.3+hash12(vec2(ro,3.))*1.;float h=hash12(vec2(floor(x),ro));float k=exp(-fw*7.);c*=mix(1.,.74+.42*h,k);c*=mix(1.,smoothstep(0.,.16,fract(u.y/.16))*.35+.65,k);c*=.9+.2*fbm(u*.8);}
  else if(m==3.){vec3 R=reflect(-V,N);float F=.05+.95*pow(1.-max(dot(N,V),0.),5.);vec3 rf=skyDir(vec3(R.x,abs(R.y)+.04,R.z),3.)*(R.y<.12?.45:.95);vec3 ins=vec3(.018,.02,.022)+vec3(.05,.045,.035)*smoothstep(.6,1.,vnoise(u*2.3+vW.xz));vec3 o=mix(ins*(uSkyUp*1.4),rf,F*.8+.16);gl_FragColor=vec4(haze(o,vW),1.);return;}
@@ -42,6 +59,12 @@ void main(){vec3 N=normalize(vN)*(gl_FrontFacing?1.:-1.);vec3 V=normalize(uCam-v
  float sd=statShadow(vW+N*.22)*cloudShade(vW);float nl=max(dot(N,uSunDir),0.);
 #ifdef FLAG
  nl=nl*.6+.4*max(-dot(N,uSunDir),0.)+.15;
+#endif
+#ifdef FLAP
+ nl+=.45*max(-dot(N,uSunDir),0.); // feathers let light through
+#endif
+#ifdef SAIL
+ nl=nl*.75+.45*max(-dot(N,uSunDir),0.); // sunlight comes through the cloth
 #endif
  float gd=mix(.72,1.,smoothstep(-.2,1.6,vN.y+.5));vec3 col=c*(uSun*nl*sd+ambient(N)*gd*1.05);if(gl>.5){vec3 R=reflect(-V,N);float F=.04+.96*pow(1.-max(dot(N,V),0.),5.);col+=F*skyDir(vec3(R.x,abs(R.y),R.z),3.)*.8;vec3 H=normalize(V+uSunDir);col+=uSun*pow(max(dot(N,H),0.),180.)*3.*sd;}
  col=under(col,vW.y-wavH(vW.xz));gl_FragColor=vec4(haze(col,vW),1.);}`, { uFlag: { value: 4 } }, { side: THREE.DoubleSide, ...o });

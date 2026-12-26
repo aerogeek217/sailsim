@@ -62,7 +62,7 @@ float lap(vec2 p){return sin(uTime*1.45+sin(p.x*.11+p.y*.05)*2.1+sin(p.y*.09-p.x
 float shoreWaves(vec2 p){float s=textureLod(uShel,(p-uShB.xy)/uShB.zw,0.).g;if(uSea.x>.5)s=min(s*uSea.y,1.5)*clamp(.06-textureLod(uSdf,((p-uSdB.xy)/uSdB.z+.5)/uSdN,0.).g*uSea.z,0.,1.);return s;}
 void main(){float r=position.x;vec2 P=uCen+r*position.yz;float cell=max(r*uGrid.x,(r+2.2)*uGrid.y),lod=max(0.,log2(cell/uTexel)+.4);vec4 a=textureLod(uA0,P/uSea.w,lod);float s=shoreWaves(P);vec2 wq=(P-uWc.xy)/uWc.z+.5;float wk=0.;if(wq.x>0.&&wq.y>0.&&wq.x<1.&&wq.y<1.&&cell<1.2)wk=textureLod(uWk,wq,0.).x*smoothstep(1.2,.5,cell);
  vH=a.x*s;vP=P;vW=vec3(P.x+a.y*s*.75,vH+wk,P.y+a.z*s*.75);if(uSea.x>.5){float y=textureLod(uSdf,((P-uSdB.xy)/uSdB.z+.5)/uSdN,0.).g;if(y>-1.5)vW.y+=.07*(lap(P)+.6)*exp(min(0.,y)*3.);}gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`, hullGLSL() + /* glsl */`
-uniform sampler2D uA0,uA1,uB1,uWk,uRef,uFm,uFo;uniform float uCap;uniform vec4 uWc;uniform mat4 uRM,uBI[8];uniform vec2 uBP[8];uniform int uBN;uniform vec2 uFov,uFwd;uniform float uHs,uRefOn,uTexel,uYm;varying vec3 vW;varying vec2 vP;varying float vH;
+uniform sampler2D uA0,uA1,uB1,uWk,uRef,uFm,uFo;uniform float uCap;uniform vec4 uWc;uniform mat4 uRM,uBI[8];uniform vec2 uBP[8];uniform int uBN;uniform vec2 uFov,uFwd;uniform float uHs,uRefOn,uTexel,uYm;uniform vec4 uRp[8];uniform int uRn;varying vec3 vW;varying vec2 vP;varying float vH;
 void main(){for(int i=0;i<8;i++){if(i>=uBN)break;vec2 e=vW.xz-uBP[i];if(dot(e,e)>5.5)continue;vec3 bq=(uBI[i]*vec4(vW,1.)).xyz;float hb=hWall(bq.x);if(hb>0.&&abs(bq.z)<hb-.010&&bq.y>.02&&bq.y<hDeck(bq.x)+.02)discard;}
  vec2 P=vP;vec3 D=vW-uCam;float dist=length(D);vec3 V=-D/dist;vec3 sh=shelter(P);float lw=localWind(P),gn=gustN(P);float rip=smoothstep(.5,6.2,lw)*(.65+.05*lw);
  vec4 a=texture2D(uA1,P/uSea.w),b=texture2D(uB1,P/${TB.toFixed(1)});mat2 rt=mat2(.86,.51,-.51,.86);vec4 c=texture2D(uB1,rt*P/4.13+uWindV*uTime*.045);c.xy=c.xy*rt;
@@ -71,6 +71,8 @@ void main(){for(int i=0;i<8;i++){if(i>=uBN)break;vec2 e=vW.xz-uBP[i];if(dot(e,e)
  float var=max(0.,a.z-dot(a.xy,a.xy))*sh.g*sh.g+max(0.,b.z-dot(b.xy,b.xy))*kb*kb+max(0.,c.z-dot(c.xy,c.xy))*kc*kc+.00006+.0022*rip*calm;
  // short-wavelength sparkle breakup close to the eye
  float nr=exp(-dist*.09);if(nr>.02){vec2 q=P*7.+uWindV*uTime*1.1;float e=.25;sl+=nr*kc*.34*vec2(vnoise(q+vec2(e,0))-vnoise(q-vec2(e,0)),vnoise(q+vec2(0,e))-vnoise(q-vec2(0,e)));}
+ // rings spreading from where a fish came up
+ for(int i=0;i<8;i++){if(i>=uRn)break;vec4 q=uRp[i];vec2 e=P-q.xy;float d=length(e),r=.10+.36*q.z,w=.09+.085*q.z;if(d>r+w*3.||d<.01)continue;float g=(d-r)/w;sl+=e/d*q.w*.42*exp(-g*g-q.z*.75)*sin((d-.47*q.z)*(38.-3.2*q.z))*smoothstep(5.,3.6,q.z);}
  vec3 N=normalize(vec3(-sl.x,1.,-sl.y));float nv=dot(N,V);if(nv<.02){N=normalize(N+V*(.02-nv));nv=.02;}float nve=sqrt(nv*nv+var*.55);float F=.02+.98*pow(1.-nve,5.)*(1./(1.+var*14.));
  float cs=cloudShade(vW);
  // reflected sky, widened by the unresolved roughness
