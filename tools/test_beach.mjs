@@ -1,5 +1,5 @@
 // Checks Kalmus Beach: depths, tide, shelter, courses, and what happens to a boat on the sand, on the jetty and against a moored boat. node tools/test_beach.mjs
-import fs from 'fs'; import { loadSea } from '../src/sea.js'; import { Wind } from '../src/wind.js'; import { Waves } from '../src/waves.js'; import { Boat } from '../src/boat.js'; import { check, windCourse, plan, trace, square } from '../src/course.js';
+import './which.mjs'; import fs from 'fs'; import { loadSea } from '../src/sea.js'; import { Wind } from '../src/wind.js'; import { Waves } from '../src/waves.js'; import { Boat } from '../src/boat.js'; import { check, windCourse, plan, trace, square } from '../src/course.js';
 let bad = 0; const ok = (t, v, x = '') => { console.log(`${v ? 'ok  ' : 'BAD '} ${t}${x !== '' ? ': ' + x : ''}`); if (!v) bad++; }, D = Math.PI / 180, J = JSON.parse(fs.readFileSync('data/kalmus.json')), L = await loadSea(J, 0), lo = await loadSea(J, -.49), hi = await loadSea(J, .49), pl = L.place;
 ok('tide changes the depth by what the tables say', Math.abs(hi.depth(0, 0) - lo.depth(0, 0) - .98) < .01, `${lo.depth(0, 0).toFixed(2)} m at low, ${hi.depth(0, 0).toFixed(2)} m at high`); { const w = q => { let z = -300; while (q.sdf(-100, z) < 0) z--; return z; }; ok('the beach is wider at low tide', w(lo) > w(hi) + 2, `${w(lo) - w(hi)} m`); }
 // wind and waves

@@ -1,5 +1,5 @@
 // Watches the steering arm while the tiller moves: how fast the elbow travels compared with the hand, how fast it swivels, and how often the grip changes.
-import * as THREE from 'three'; import fs from 'fs'; import { Sailor, TILLER_END, pbr } from '../src/gfx/boatmodel.js'; import { Boat } from '../src/boat.js'; import { bestTrim, autoSheet } from '../src/polar.js';
+import './which.mjs'; import * as THREE from 'three'; import fs from 'fs'; import { Sailor, TILLER_END, pbr } from '../src/gfx/boatmodel.js'; import { Boat } from '../src/boat.js'; import { bestTrim, autoSheet } from '../src/polar.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), D = Math.PI / 180, dt = 1 / 60, verbose = process.argv.includes('-v'); let bad = 0;
 const flat = (dir, sp) => ({ wind: { at(x, z, o) { const a = dir * D; o[0] = -Math.sin(a) * sp; o[1] = Math.cos(a) * sp; o[2] = sp; o[3] = dir; return o; }, shelter(x, z, o) { o[0] = 1; o[1] = 1; o[2] = 0; return o; } }, waves: { sample(x, z, k, o) { o.fill(0); return o; }, height() { return 0; } } });
 const parts = s => { const q = s.torso.quaternion.clone().invert(), h = s.torso.position, L = v => v.clone().sub(h).applyQuaternion(q); return s.arm.map(a => ({ sh: L(a.S), el: L(a.E), ha: L(a.H), wr: L(a.W) })); };

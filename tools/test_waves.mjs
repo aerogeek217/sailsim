@@ -1,7 +1,7 @@
 // The wave settings: how high the waves are, how much the boat rises, falls and pitches, and whether she still sails.
 // node tools/test_waves.mjs            every wind and setting, side by side
 // node tools/test_waves.mjs 5          one wave setting
-import { sail } from './guidelib.mjs'; import { Waves } from '../src/waves.js'; import { spawn } from 'child_process'; import { fileURLToPath } from 'url';
+import './which.mjs'; import { sail } from './guidelib.mjs'; import { Waves } from '../src/waves.js'; import { spawn } from 'child_process'; import { fileURLToPath } from 'url';
 const one = process.argv[2]; let bad = 0; const ok = (c, t) => { if (!c) bad++; console.log((c ? 'ok    ' : 'WRONG ') + t); };
 if (!one) { const f = fileURLToPath(import.meta.url), run = k => new Promise(r => { let o = ''; const c = spawn(process.execPath, [f, k]); c.stdout.on('data', d => o += d); c.stderr.on('data', d => o += d); c.on('exit', x => { console.log(o.trimEnd()); r(x); }); }); const rs = await Promise.all(['1', '5', '20', '60'].map(run)); process.exit(rs.some(x => x) ? 1 : 0); }
 const big = +one, tall = { 1: [.03, .14], 5: [.1, .34], 20: [.22, .75], 60: [.4, 1.5] }[big];

@@ -1,7 +1,7 @@
 // Helm balance: how far the tiller must be held off centre to sail straight, and what she does when it is centred.
 // node tools/test_helm.mjs sail   where the force acts on the sail, table against airflow solver
 // node tools/test_helm.mjs wind | point | heel | board | start | hold
-import { sail } from './guidelib.mjs'; import { bestBoard } from '../src/polar.js'; import { DIM, STRIP, cp, sailCoef } from '../src/boat.js'; import { spawn } from 'child_process'; import { fileURLToPath } from 'url';
+import './which.mjs'; import { sail } from './guidelib.mjs'; import { bestBoard } from '../src/polar.js'; import { DIM, STRIP, cp, sailCoef } from '../src/boat.js'; import { spawn } from 'child_process'; import { fileURLToPath } from 'url';
 const D = Math.PI / 180, k = process.argv[2] || 'all', K = 1.944; let bad = 0; const ok = (c, t) => { if (!c) bad++; console.log((c ? 'ok    ' : 'WRONG ') + t); }, W = a => ((a + 540) % 360 + 360) % 360 - 180;
 if (k === 'all') { const f = fileURLToPath(import.meta.url), rs = await Promise.all(['sail', 'wind', 'point', 'heel', 'board', 'start', 'hold'].map(m => new Promise(r => { const c = spawn(process.execPath, [f, m], { stdio: 'inherit' }); c.on('exit', r); }))); process.exit(rs.some(Boolean) ? 1 : 0); }
 // tiller angle toward the wind in degrees (+ = weather helm: she wants to turn into the wind), and how far she turns in 4 s with the tiller centred

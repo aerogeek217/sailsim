@@ -1,6 +1,6 @@
 // Is the coach right? Random faults are put on the boat, the coach is asked, and each thing it suggests is then done, one at a time, in the full simulation.
 // node tools/test_coach.mjs [cases] [seed]   Prints what was claimed and what was gained. Runs four at a time.
-import fs from 'fs'; import { spawn } from 'child_process'; import { fileURLToPath } from 'url'; import { sail } from './guidelib.mjs'; import { polarAt, bestTrim, bestBoard } from '../src/polar.js'; import { Coach } from '../src/coach.js';
+import './which.mjs'; import fs from 'fs'; import { spawn } from 'child_process'; import { fileURLToPath } from 'url'; import { sail } from './guidelib.mjs'; import { polarAt, bestTrim, bestBoard } from '../src/polar.js'; import { Coach } from '../src/coach.js';
 const me = fileURLToPath(import.meta.url), KT = 1.944;
 if (process.argv[2] === 'one') {
   const o = JSON.parse(process.argv[3]), data = JSON.parse(fs.readFileSync(new URL('../data/polar.json', import.meta.url))), P = polarAt(data[o.lb], o.spd), base = { spd: o.spd, kg: o.lb * .4536, T: 28, tail: 10 }, m = r => o.twa < 58 ? r.vmg : r.u, say = r => m(r);

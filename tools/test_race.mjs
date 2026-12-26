@@ -1,7 +1,7 @@
 // Runs whole races with every boat sailed by the computer. node tools/test_race.mjs dir knots gust shift boats laps skill seed [-v] [-std]
 // AT=kalmus sails at Kalmus Beach, TIDE=-0.49 at low tide there
 // The course is fitted to the wind, or the standard one with -std (-rev for that one the other way round).
-import fs from 'fs'; import { loadLake } from '../src/lake.js'; import { Wind } from '../src/wind.js'; import { Waves } from '../src/waves.js'; import { Boat } from '../src/boat.js'; import { Race } from '../src/race.js'; import { loadSea } from '../src/sea.js';
+import './which.mjs'; import fs from 'fs'; import { loadLake } from '../src/lake.js'; import { Wind } from '../src/wind.js'; import { Waves } from '../src/waves.js'; import { Boat } from '../src/boat.js'; import { Race } from '../src/race.js'; import { loadSea } from '../src/sea.js';
 const sea = process.env.AT === 'kalmus', lake = sea ? await loadSea(JSON.parse(fs.readFileSync('data/kalmus.json')), +process.env.TIDE || 0) : await loadLake(JSON.parse(fs.readFileSync('data/lake.json'))), STANDARD = lake.place.course, POL = JSON.parse(fs.readFileSync('data/polar.json')), KS = Object.keys(POL).map(Number), pol = kg => POL[KS.slice().sort((a, c) => Math.abs(a - kg / .4536) - Math.abs(c - kg / .4536))[0]];
 const still = process.argv.includes('-still'), straight = process.argv.includes('-straight'), hands = still || straight; // you: parked by the line, or sailing back and forth without looking
 const W = process.env.WATCH ? process.env.WATCH.split(',').map((v, i) => i ? +v : v) : null; // WATCH=name,from,to prints what one boat is doing
