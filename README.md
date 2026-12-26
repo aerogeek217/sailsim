@@ -1,10 +1,21 @@
 # Sunfish on Waynewood Lake
 
-A sailing simulator for a Sunfish, set on Waynewood Lake in Pennsylvania. It runs in a browser on a laptop, phone or tablet, and builds to one HTML file that works offline.
+A sailing simulator for a Sunfish, set on Waynewood Lake in Pennsylvania and at Kalmus Beach on Cape Cod. It runs in a browser on a laptop, phone or tablet, and builds to one HTML file that works offline.
 
 ![A Sunfish with a blue and green sail heading across the lake, with the lake map on the left, the helm dial on the right and the coach's advice along the bottom](docs/laptop.jpg)
 
 **To sail:** download `dist/sunfish-waynewood.html` and open it in Chrome, Edge, Firefox or Safari.
+
+## Places
+
+**Settings** has a **Place** box with two choices. Each remembers its wind and its course.
+
+- **Waynewood Lake**, Pennsylvania: about a kilometre long, trees and cottages all round, small waves, wind that shifts and drops behind the trees.
+- **Kalmus Beach**, Hyannis, Massachusetts: open sea to the south, a sandy beach to the north, a stone jetty to the east, and a steady southwest wind. The heights and depths are surveyed, so the bottom shelves the way it does there. A **Tide** box sets low, middle or high water, about 3 feet apart; low tide uncovers more beach and brings the sandbars closer to the surface.
+
+![The Sunfish off Kalmus Beach, with a sandy bottom showing through green water and beach houses behind](docs/beach.jpg)
+
+At the beach the boat can run aground on the sand, and the jetty, the moored boats and the channel buoys will stop her. Raise the daggerboard to float in shallower water.
 
 ## Controls
 
@@ -42,7 +53,7 @@ The page switches to thumb controls by itself on a touch screen (**Thumb control
 
 It works upright or on its side. Phones start at low detail and step up if they have time to spare.
 
-**Reset** in the top bar puts you back in the middle of the lake and keeps your wind, course and settings. **Reset everything**, at the bottom of Settings, also puts those back to how they first were, apart from the graphics and volume.
+**Reset** in the top bar puts you back where you started and keeps your wind, course and settings. **Reset everything**, at the bottom of Settings, also puts those back to how they first were, apart from the place, the tide, the graphics and the volume.
 
 Set the wind by dragging the handles on the lake map: the numbered arrow for direction and speed, the white dots for how far it shifts, the large orange dot for gust strength, and the curved orange ripples on the far side for the time between gusts (in for often, out for seldom). A label says what each handle is set to. The dark patches moving over the water are the gusts. The boat can be dragged too, and so can the race course.
 
@@ -50,7 +61,7 @@ Set the wind by dragging the handles on the lake map: the numbered arrow for dir
 
 Press **Race** (or G), pick one to seven opponents, their skill and the number of laps, and start. You have a minute to get ready. The panel shows the clock, your place, the gaps, and which buoy is next and on which side to leave it.
 
-The standard course starts near the south end of the lake, goes up to an orange buoy near the north end, then to a yellow one halfway along the eastern shore, and back across the start line. A lap is about 1,890 yards, which takes roughly 17 to 27 minutes in 9 knots. To make your own, press **Edit course** on the map and drag any buoy, either end of the start line, or the whole line. Buttons add a buoy (up to four), take one away, reverse the order, square the line up to the first leg, and bring back the standard course. The page says so if a course can't be sailed, and remembers yours. The other choice, **Fitted to the wind**, lays a shorter course straight upwind and back for whatever wind you've set.
+On Waynewood the standard course starts near the south end of the lake, goes up to an orange buoy near the north end, then to a yellow one halfway along the eastern shore, and back across the start line. A lap is about 1,890 yards, which takes roughly 17 to 27 minutes in 9 knots. At Kalmus Beach it starts off the sand, goes southwest into the usual wind to the orange buoy, then north to the yellow one and back across the line, about 1,670 yards. To make your own, press **Edit course** on the map and drag any buoy, either end of the start line, or the whole line. Buttons add a buoy (up to four), take one away, reverse the order, square the line up to the first leg, and bring back the standard course. The page says so if a course can't be sailed, and remembers yours. The other choice, **Fitted to the wind**, lays a shorter course straight upwind and back for whatever wind you've set.
 
 The other boats run on the same physics as yours, with a coarser hull. They time their starts, pick their tacks, react to wind shifts, sail in each other's wind shadows and give way when they should. Hitting someone you should have kept clear of, or a buoy, costs one full penalty turn. The rules are a simplified version of the real ones: port and starboard, windward and leeward, overtaking, tacking and room at the buoy.
 
@@ -80,7 +91,7 @@ With the tiller centered she turns into the wind. From a standstill in a strong 
 
 ## Waves
 
-Waynewood is only about a kilometre long, so its waves stay small: about 11 cm in 17 knots. **Settings** has three bigger choices that sail it as if it were a larger lake, a bay or open water. In 17 knots those give waves of about 30 cm, 70 cm and 1.35 m, and the boat climbs, drops and pitches with them. Whitecaps start at around 8 to 10 knots. How much water they cover grows with the wind as measured at sea (Monahan and O'Muircheartaigh, 1980), scaled up so they can be seen, and gusts carry more of them. `npm run test:waves` checks the heights and how the boat moves.
+Waynewood is only about a kilometre long, so its waves stay small: about 11 cm in 17 knots. Off Kalmus Beach, the usual 12-knot southwest wind raises about half a metre of short, steep chop, worked out from the distance to the far shore and the depth of the water (Young and Verhagen, 1996). It dies away behind the breakwaters and when the wind comes off the shore. Islands block most of the ocean swell there, so there is no surf to speak of. **Settings** has three bigger choices that sail it as if it were a larger lake, a bay or open water. In 17 knots those give waves of about 30 cm, 70 cm and 1.35 m, and the boat climbs, drops and pitches with them. Whitecaps start at around 8 to 10 knots. How much water they cover grows with the wind as measured at sea (Monahan and O'Muircheartaigh, 1980), scaled up so they can be seen, and gusts carry more of them. `npm run test:waves` checks the heights and how the boat moves.
 
 ## How the airflow is worked out
 
@@ -126,15 +137,18 @@ That writes `dist/sunfish-waynewood.html`. After changing the hull, foils, sail 
 ## How it's laid out
 
 - `src/boat.js`: the physics. Buoyancy, sail, daggerboard, rudder, hull drag, planing, the sailor's balance, capsizing and righting.
-- `src/wind.js`, `src/waves.js`, `src/lake.js`: gusts and tree shelter, waves, and the lake's shape.
+- `src/places.js`: the two places, with where to start, the usual wind, the standard course and what to call things.
+- `src/wind.js`, `src/waves.js`: gusts and shelter, and waves.
+- `src/lake.js`, `src/sea.js`: the shape of the lake, and of the beach and the sea bed.
 - `src/course.js`: the race course, and whether it can be sailed.
 - `src/race.js`: the rules, the scoring and the computer sailors.
 - `src/polar.js`: best speeds and angles, best trim, and the automatic sail trim.
 - `src/coach.js`: the coach.
 - `src/air/`: the airflow. `air.c` is the solver, `solver.js` feeds it, `live.js` keeps it in step with the boat, `worker.js` runs it in the background.
 - `src/main.js`, `src/ui.js`, `src/cameras.js`, `src/audio.js`: the game loop, controls, panels, views and sound.
-- `src/gfx/`: everything drawn in 3D. `boatmodel.js` is the hull, rig and sail cloth, `sailor.js` the sailor, `flow.js` draws the airflow, `aids.js` the other training aids, and `fleet.js` the other boats and the start line.
+- `src/gfx/`: everything drawn in 3D. `boatmodel.js` is the hull, rig and sail cloth, `sailor.js` the sailor, `flow.js` draws the airflow, `aids.js` the other training aids, `fleet.js` the other boats and the start line, and `shore.js` and `seaside.js` the beach and everything on it.
 - `data/lake.json`: shoreline, terrain, trees and buildings, already packed. `tools/pack_data.py` shows how it was made; the original map downloads it reads are not in this repository.
+- `data/kalmus.json`: the same for the beach, with depths. `tools/fetch_kalmus.py` downloads the public maps and `tools/pack_beach.py` packs them.
 - `tools/`: the build and the tests.
 
 ## Tests
@@ -143,15 +157,17 @@ That writes `dist/sunfish-waynewood.html`. After changing the hull, foils, sail 
 npm test
 ```
 
-runs the main sailing checks. There are also `npm run test:page-open` (opens the page as a person would and checks the whitecaps), `test:page-steer` and `test:page-reset` (the steering direction and both resets, with real keys and clicks), `test:phone`, `test:phone-look` and `test:phone-open` (real touches on imitation phones and tablets, with photos of every screen in `shots/`), `npm run test:lake` (an autopilot sails the real lake), `test:capsize`, `test:air` (the airflow against theory, measurements and random sailing), `test:trim` (sails either side of every recommended setting to see if it really is the fastest), `test:coach` (puts random faults on the boat and checks that doing what the coach says helps, by about as much as it claims, then checks its puff warnings, wind-shift calls and tack reviews against what really happens), `test:arm`, `test:helm` (the tiller angle, and standing starts), `test:waves`, `test:course` (courses that can and can't be sailed), `test:race` and `test:race-standard` (a whole race with every boat sailed by the computer), `test:starts`, `test:page`, `test:page-race`, `test:page-map` and `test:page-course`. The page tests use the built page through a real browser and need Playwright installed separately. `tools/races.sh` runs several races side by side. The other `tools/test_*.mjs` files can be run directly with `node`.
+runs the main sailing checks. There are also `npm run test:page-open` (opens the page as a person would and checks the whitecaps), `test:page-steer` and `test:page-reset` (the steering direction and both resets, with real keys and clicks), `test:phone`, `test:phone-look` and `test:phone-open` (real touches on imitation phones and tablets, with photos of every screen in `shots/`), `npm run test:lake` (an autopilot sails the real lake), `test:capsize`, `test:air` (the airflow against theory, measurements and random sailing), `test:trim` (sails either side of every recommended setting to see if it really is the fastest), `test:coach` (puts random faults on the boat and checks that doing what the coach says helps, by about as much as it claims, then checks its puff warnings, wind-shift calls and tack reviews against what really happens), `test:arm`, `test:helm` (the tiller angle, and standing starts), `test:waves`, `test:course` (courses that can and can't be sailed), `test:beach` (depths, tide, waves, courses, and running into the sand, the jetty and a moored boat), `test:page-place` (going to the beach and back through Settings), `test:race` and `test:race-standard` (a whole race with every boat sailed by the computer), `test:starts`, `test:page`, `test:page-race`, `test:page-map` and `test:page-course`. The page tests use the built page through a real browser and need Playwright installed separately. `tools/races.sh` runs several races side by side. The other `tools/test_*.mjs` files can be run directly with `node`.
 
 ## Known limits
 
-- The lake's depth is invented; no depth survey was available.
+- Waynewood's depth is invented; no depth survey was available. Kalmus Beach's depths are surveyed, but the sandbars there move every winter, and the buoys and moored boats are only roughly placed, so don't navigate by any of it.
+- The usual wind at Kalmus Beach comes from its reputation for a steady southwest sea breeze, not from measured averages.
+- The tide sets the depth but makes no current, and it stays where you set it.
 - Tacking works up to about 17 knots of wind if the sail is kept in, less if it is let out. At 19 knots the boat stalls partway through, which may be stricter than a real Sunfish.
 - Hull shape, water drag and the daggerboard come from class dimensions, photos and general sailing knowledge, not from instrumented tests of a real Sunfish. Sail forces past the stall are measured, but on a Laser. The coach's advice is right for this simulator, and agrees with a published tuning guide where the two overlap.
 - In 15 knots or more, some computer sailors cross the start line one to three minutes late on the short courses fitted to the wind. On the standard course they start on time, at least up to 14 knots.
-- With the three bigger wave settings the shoreline stays as it is, so waves don't break on the beach.
+- With the three bigger wave settings Waynewood's shoreline stays as it is, so waves don't break on it. At Kalmus Beach waves whiten in the shallows, but there is no real surf.
 - The computer sailors still bump each other a few times in a crowded race, and now and then one of them needs a while to get away after a bad start or a penalty.
 - The other boats' wakes are only drawn when they're close to you, and their sails and sailors are drawn in less detail.
 - The phone version has only been tried on imitation phones in Chromium, not on a real phone and not in Safari.
@@ -165,7 +181,7 @@ runs the main sailing checks. There are also `npm run test:page-open` (opens the
 
 ## Credits
 
-Map data © OpenStreetMap contributors, ODbL 1.0. Terrain and tree canopy: USGS 3DEP. Aerial imagery: USDA NAIP. Buildings: USA Structures (FEMA/ORNL). [three.js](https://threejs.org) is MIT licensed. Barlow Semi Condensed © The Barlow Project Authors, SIL Open Font License 1.1.
+Map data © OpenStreetMap contributors, ODbL 1.0. Terrain and tree canopy at Waynewood: USGS 3DEP. Heights and depths at Kalmus Beach: NOAA National Centers for Environmental Information. Aerial imagery: USDA NAIP and the USGS National Map. Buildings: USA Structures (FEMA/ORNL). [three.js](https://threejs.org) is MIT licensed. Barlow Semi Condensed © The Barlow Project Authors, SIL Open Font License 1.1.
 
 The mast, daggerboard and rudder are placed from the [Sunfish class rules](https://www.sailing.org/tools/documents/SUN2013CR151212-%5B14117%5D.pdf).
 
