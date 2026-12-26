@@ -1,12 +1,13 @@
 // Decodes the packed lake data and answers "how high / how far from shore" questions.
+import { WAYNEWOOD } from './places.js';
 export const REG = { x0: -340, z0: -420, st: 2.5, nx: 305, nz: 401 };          // shoreline distance grid
-async function inflate(b64) {
+export async function inflate(b64) {
   const bin = typeof atob === 'function' ? atob(b64) : Buffer.from(b64, 'base64').toString('binary');
   const u = new Uint8Array(bin.length); for (let i = 0; i < u.length; i++) u[i] = bin.charCodeAt(i);
   const s = new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
   return new Uint8Array(await new Response(s).arrayBuffer());
 }
-const TYPES = { int16: Int16Array, int8: Int8Array, uint8: Uint8Array };
+export const TYPES = { int16: Int16Array, int8: Int8Array, uint8: Uint8Array };
 export async function loadLake(j) {
   const raw = await inflate(j.blob), L = {};
   for (const k in j.idx) {
@@ -40,7 +41,7 @@ export async function loadLake(j) {
   };
   // Nobody has published soundings for this lake, so depth is a plausible guess.
   const depth = d => 0.05 + 0.16 * d + Math.min(3, 0.0022 * d * d) * 0.6;
-  return { ...L, sdfRaw: L.sdf, n, cx, cz, sdf, height, depth: (x, z) => { const s = sdf(x, z); return s < 0 ? depth(-s) : -height(x, z); },
+  return { ...L, place: WAYNEWOOD, sdfRaw: L.sdf, reg: REG, n, cx, cz, sdf, nav: sdf, height, depth: (x, z) => { const s = sdf(x, z); return s < 0 ? depth(-s) : -height(x, z); },
     open: (x, z) => bil(L.open, 401, 401, (x + 1000) / 5, (z + 1000) / 5) / 255,
     road: (x, z) => bil(L.road, 501, 501, (x + 1000) / 4, (z + 1000) / 4) / 255,
     bld: j.bld, dock: j.dock,

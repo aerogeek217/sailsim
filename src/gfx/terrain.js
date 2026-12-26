@@ -1,4 +1,4 @@
-import * as THREE from 'three'; import { U, mat, sdfTexture } from './common.js';
+import * as THREE from 'three'; import { mat } from './common.js';
 // painted ground cover: R open field, G road, B lawn, A forest
 export function groundMaps(lake) {
   const N = 501, d = new Uint8Array(N * N * 4), lawn = new Float32Array(N * N);
@@ -7,10 +7,10 @@ export function groundMaps(lake) {
   const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; lake.lawn = (x, z) => { const i = Math.round((x + 1000) / 4), j = Math.round((z + 1000) / 4); return i < 0 || j < 0 || i >= N || j >= N ? 0 : lawn[j * N + i]; }; return t;
 }
 export function buildTerrain(lake, maps) {
-  U.uSdf.value = sdfTexture(lake); const g = new THREE.Group();
+  const g = new THREE.Group();
   const m = mat('varying vec3 vW,vN;varying float vF;attribute float far;void main(){vW=position;vN=normal;vF=far;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}', /* glsl */`
 varying vec3 vW,vN;varying float vF;uniform sampler2D uMap;
-void main(){vec3 N=normalize(vN);vec2 p=vW.xz;float s=vW.x>-340.&&vW.x<420.&&vW.z>-420.&&vW.z<580.?texture2D(uSdf,((p-vec2(-340.,-420.))/2.5+.5)/vec2(305.,401.)).r:63.;vec4 g=texture2D(uMap,((p+1000.)/4.+.5)/501.);if(abs(p.x)>1000.||abs(p.y)>1000.)g=vec4(0,0,0,1);
+void main(){vec3 N=normalize(vN);vec2 p=vW.xz;float s=vW.x>-340.&&vW.x<420.&&vW.z>-420.&&vW.z<580.?shoreAt(p).r:63.;vec4 g=texture2D(uMap,((p+1000.)/4.+.5)/501.);if(abs(p.x)>1000.||abs(p.y)>1000.)g=vec4(0,0,0,1);
  float n1=fbm(p*.11),n2=fbm(p*.9+7.),n3=vnoise(p*6.);float dist=length(vW-uCam),near=exp(-dist*.02);
  vec3 lit=mix(vec3(.060,.046,.026),vec3(.040,.066,.020),smoothstep(.35,.7,n1*.6+n2*.4));lit*=.75+.5*n3*near+.25*(1.-near);
  vec3 lawn=mix(vec3(.060,.112,.022),vec3(.105,.155,.036),n2);lawn*=.82+.36*mix(.5,vnoise(p*17.),near);lawn=mix(lawn,vec3(.16,.14,.06),smoothstep(.62,.85,n1)*.45);

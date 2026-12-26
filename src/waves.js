@@ -1,10 +1,10 @@
 // Wind waves built from a fixed set of wave trains whose sizes follow the wind (JONSWAP growth curves).
 // The same list drives the boat physics and the water shader, so what you see is what hits the hull.
-import { rng } from './wind.js';
-export const TILE = 113, G = 9.81, NW = 48;
+import { rng } from './wind.js'; import { WAYNEWOOD } from './places.js';
+export const G = 9.81, NW = 48;
 export class Waves {
-  constructor() {
-    const r = rng(5), c = [], seen = new Set(), R = 15, D = 18, L0 = 22, L1 = .95; this.bigger = 1;
+  constructor(place = WAYNEWOOD) {
+    const TILE = this.tile = place.tile, L0 = place.longest, L1 = place.shortest, r = rng(5), c = [], seen = new Set(), R = 15, D = 18; this.bigger = 1;
     for (let i = 0; i < R; i++) {
       const l0 = L0 * Math.pow(L1 / L0, i / (R - 1)), l1 = L0 * Math.pow(L1 / L0, (i + 1) / (R - 1)), w0 = Math.sqrt(6.283 * G / (l0 * Math.pow(l0 / l1, .5))), w1 = Math.sqrt(6.283 * G / (l1 * Math.pow(l0 / l1, .5)));
       for (let j = 0; j < D; j++) {

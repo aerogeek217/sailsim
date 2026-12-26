@@ -1,4 +1,5 @@
 // Wind over the lake: mean wind + travelling gust cells + oscillating shifts + lee of the trees.
+import { WAYNEWOOD } from './places.js';
 export const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 export const NT = 128;                                                          // noise tile size
 function tileNoise(seed, base) {
@@ -17,9 +18,9 @@ function tileNoise(seed, base) {
   return out;
 }
 const CELLS = 6;                                                                // gust cells across one noise tile
-export const SG = { x0: -340, z0: -420, st: 8, nx: 96, nz: 126 };              // shelter grid
+export const SG = WAYNEWOOD.grid;                                               // shelter grid
 export class Wind {
-  constructor(lake) { this.wavePow = 1;
+  constructor(lake) { this.wavePow = 1; const SG = this.sg = lake && lake.place ? lake.place.grid : WAYNEWOOD.grid;
     this.lake = lake; this.dir = 300; this.speed = 5; this.gust = 0.4; this.shift = 10; this.period = 22;
     this.nA = tileNoise(11, CELLS); this.nB = tileNoise(29, CELLS);
     this.ox = 0; this.oz = 0; this.t = 0; this.slow = 0;
@@ -35,7 +36,7 @@ export class Wind {
   get tile() { return CELLS * Math.max(14, Math.max(1.2, this.speed) * this.period * 0.5) ; }
   windVec(deg) { const a = deg * Math.PI / 180; return [-Math.sin(a), Math.cos(a)]; }
   computeShelterRow(j, dir, out) {
-    const { lake } = this, G = SG, z = G.z0 + j * G.st;
+    const { lake } = this, G = this.sg, z = G.z0 + j * G.st;
     for (let i = 0; i < G.nx; i++) {
       const x = G.x0 + i * G.st; let w = 0, f = 0, tu = 0;
       for (let k = -1; k <= 1; k++) {
@@ -52,20 +53,20 @@ export class Wind {
       const o = (j * G.nx + i) * 3; out[o] = w; out[o + 1] = Math.sqrt(Math.max(2, Math.min(f, 900)) / 600) * Math.min(1, 0.35 + w * 0.7); out[o + 2] = tu;
     }
   }
-  computeShelterNow() { for (let j = 0; j < SG.nz; j++) this.computeShelterRow(j, this.dir, this.shelT); this.shel.set(this.shelT); this.shDir = this.dir; this.row = -1; this.shelVersion++; }
+  computeShelterNow() { for (let j = 0; j < this.sg.nz; j++) this.computeShelterRow(j, this.dir, this.shelT); this.shel.set(this.shelT); this.shDir = this.dir; this.row = -1; this.shelVersion++; }
   step(dt) {
     this.t += dt; const [vx, vz] = this.windVec(this.dir), U = Math.max(0.6, this.speed) * 0.9;
     const T = this.tile; this.ox += vx * U * dt / T; this.oz += vz * U * dt / T;
     const p = Math.max(24, this.period * 3), t = this.t; this.slow = 0.55 * Math.sin(6.283 * t / (p * 1.9)) + 0.3 * Math.sin(6.283 * t / (p * 0.83) + 1.7) + 0.15 * Math.sin(6.283 * t / (p * 0.41) + 4);
     let dd = ((this.dir - this.shDir + 540) % 360) - 180;
     if (this.row < 0 && Math.abs(dd) > 2) { this.row = 0; this.rowDir = this.dir; }
-    if (this.row >= 0) { for (let k = 0; k < 6 && this.row < SG.nz; k++) this.computeShelterRow(this.row++, this.rowDir, this.shelN); if (this.row >= SG.nz) { [this.shelT, this.shelN] = [this.shelN, this.shelT]; this.shDir = this.rowDir; this.row = -1; this.fade = 1.2; } }
+    if (this.row >= 0) { for (let k = 0; k < 6 && this.row < this.sg.nz; k++) this.computeShelterRow(this.row++, this.rowDir, this.shelN); if (this.row >= this.sg.nz) { [this.shelT, this.shelN] = [this.shelN, this.shelT]; this.shDir = this.rowDir; this.row = -1; this.fade = 1.2; } }
     if (this.fade > 0) { const k = Math.min(1, dt * 4), a = this.shel, b = this.shelT; for (let i = 0; i < a.length; i++) a[i] += (b[i] - a[i]) * k; this.fade -= dt; this.shelVersion++; }
   }
   // with the bigger-water settings the waves arrive from farther off, so they don't die away so much near the upwind shore
   set bigger(v) { this.wavePow = 1 / (1 + .5 * Math.log2(v)); this.shelVersion++; }
   shelter(x, z, o) {
-    const G = SG, fx = Math.max(0, Math.min(G.nx - 1.001, (x - G.x0) / G.st)), fz = Math.max(0, Math.min(G.nz - 1.001, (z - G.z0) / G.st)), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, a = this.shel, n = G.nx;
+    const G = this.sg, fx = Math.max(0, Math.min(G.nx - 1.001, (x - G.x0) / G.st)), fz = Math.max(0, Math.min(G.nz - 1.001, (z - G.z0) / G.st)), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, a = this.shel, n = G.nx;
     const q = c => (a[(j * n + i) * 3 + c] * (1 - u) + a[(j * n + i + 1) * 3 + c] * u) * (1 - v) + (a[((j + 1) * n + i) * 3 + c] * (1 - u) + a[((j + 1) * n + i + 1) * 3 + c] * u) * v;
     const s = this.treeShelter; o[0] = 1 + (q(0) - 1) * s; o[1] = this.wavePow === 1 ? q(1) : Math.pow(q(1), this.wavePow); o[2] = q(2) * s; return o;
   }
