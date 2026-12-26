@@ -121,6 +121,7 @@ export class Race {
       let room = 99; for (const o of this.all) if (o !== q) room = Math.min(room, Math.hypot(o.boat.p[0] - b.p[0], o.boat.p[2] - b.p[2]), this.cpa(b.p, b.v[0] * .3, b.v[2] * .3, o.boat, 14)[0] * 1.3); for (const m of this.marks) room = Math.min(room, Math.hypot(m.x - b.p[0], m.z - b.p[2])); if ((room > 9 && b.shoreDist > 22 && b.fwdSpeed > .8) || T - q.penT > 60) { q.turning = true; q.tdir = Math.sign(wrap(b.heading - wd)) || 1; q.tT = T; } }
     if (q.turning && (T - q.tT > 64 || b.state !== 'sail')) { q.turning = false; q.pen = 0; q.free = T + 8; }
     const cur = Math.sign(wrap(b.heading - wd)) || q.side, tn = wrap(b.heading - wd); if (q.man) { const m = q.man; if ((cur === m.to && Math.abs(tn) > (m.tack ? 32 : 0) && Math.abs(tn) < (m.tack ? 180 : 168)) || T - m.t > (m.tack ? 11 : 9)) q.man = null; } const man = q.man, up = P.upA + a.point, tl = .5 + 1.5 * a.react, near = Math.min(1, dG / 25), H = 24 * near + 3; let best = null, bs = 1e9; const j0 = this.cost(dx, dz, q.wm, P, a), quiet = T - a.tackAt < (dG > 60 ? 18 : 9), far = dG > 60 ? 3.5 : 0;
+    const posts = (this.env.docks || []).filter(m => m.post && Math.abs(m.x - b.p[0]) < 45 && Math.abs(m.z - b.p[2]) < 45);
     const A = [up, up + 5, up + 12, up + 22, 78, 92, 106, 120, 134, Math.min(148, P.dnA - 8), P.dnA + a.down * .3, 172];
     for (const s of [-1, 1]) for (const an of A) {
       const quit = man && (s !== man.to || (man.tack ? an > 80 : an < 90)); if (quit && (cur === man.to || s === man.to || Math.abs(tn) < 24)) continue;
@@ -128,12 +129,13 @@ export class Race {
       const turn = Math.abs(wrap(h - b.heading)); if (s !== cur) { sc += an < 90 && Math.abs(wrap(b.heading - wd)) < 100 ? (quiet ? 16 : 5.5 + far) + 24 * clamp(.8 - b.fwdSpeed / Math.max(.5, P.upU || 1), 0, .7) : 2.5; } else sc += turn * .008;
       if (q.hs !== undefined) sc += Math.min(20, Math.abs(wrap(h - q.hs))) * .012;                       // don't dither
       const tt = turn / clamp(20 * b.fwdSpeed, 14, 50) + (s !== cur ? .8 : 0), hx = dir(b.heading), t0 = Math.min(tt * .55, 2), k0 = t0 * b.fwdSpeed, px = b.p[0] + hx[0] * k0, pz = b.p[2] + hx[1] * k0;
-      for (const t of [1.5, 3.5, 6, 9, 13]) { const S = this.env.lake.sdf(px + vx * t, pz + vz * t); if (S > -10) { sc += (S > -5 ? 60 : 26) * (1 - t / 15); break; } }
+      for (const t of [1.5, 3.5, 6, 9, 13]) { const S = this.env.lake.nav(px + vx * t, pz + vz * t); if (S > -10) { sc += (S > -5 ? 60 : 26) * (1 - t / 15); break; } }
       if (dG > 45) { const o = this.sv || (this.sv = [1, 1, 0]); let k = 0; for (const s of [15, 35, 60]) { const r = Math.min(s, dG); this.env.wind.shelter(px + cg[0] * r, pz + cg[1] * r, o); k += o[0] / 3; } sc += (34 + 26 * a.shifts) * Math.max(0, .93 - k); } // stay out of the calm under the trees
       const mine = { boat: { p: b.p, v: [vx, 0, vz], heading: h, tw: b.tw }, side: s, tacking: s !== cur && turn > 30, turning: false, leg: q.leg, started: q.started, name: q.name };
       for (const o of this.all) { if (o === q) continue; const B = o.boat, ex = B.p[0] - b.p[0], ez = B.p[2] - b.p[2], r2 = ex * ex + ez * ez; if (r2 > 1600) continue; const [dm, tm] = this.cpa([px, 0, pz], ux, uz, { p: [B.p[0] + B.v[0] * t0, 0, B.p[2] + B.v[2] * t0], v: B.v }, 10), R = 5.4; if (dm < R) { const must = B.state !== 'sail' || this.giveWay(mine, o)[0] === mine, dg = (1 - dm / R) * (1 - tm / 12) + .15; if (must) sc += 46 * dg * (o.human ? 1.25 : 1); else if (tm < 3) sc += 34 * dg; }
         if (q.started && o.sh && !q.fin) { const X = px + vx * 3, Z = pz + vz * 3; const al = (X - B.p[0] - B.v[0] * 3) * o.sh[0] + (Z - B.p[2] - B.v[2] * 3) * o.sh[1]; if (al > 1 && al < 26) { const ac = Math.abs((Z - B.p[2] - B.v[2] * 3) * o.sh[0] - (X - B.p[0] - B.v[0] * 3) * o.sh[1]); if (ac < 2.5 + .12 * al) sc += 3.2 * a.shifts * (1 - al / 30); } } }
       for (const m of this.solid) { const [dm, tm] = this.cpa([px, 0, pz], vx, vz, { p: [m.x, 0, m.z], v: [0, 0, 0] }, 6); if (dm < 2.5) sc += 34 * (1 - dm / 2.7) * (1 - tm / 8); }
+      for (const m of posts) { const R = m.l / 2 + 2.6, [dm, tm] = this.cpa([px, 0, pz], vx, vz, { p: [m.x, 0, m.z], v: [0, 0, 0] }, 9); if (dm < R) sc += 40 * (1 - dm / (R + .3)) * (1 - tm / 11); } // moored boats and channel buoys
       sc += (a.bias * s > 0 ? .5 : 0) * (dG > 60 ? 1 : 0); if (sc < bs) { bs = sc; best = [h, s, an]; }
     }
     if (man && best[1] !== man.to) q.man = null;

@@ -9,7 +9,9 @@ export const U = {
   // the place: what the shelter map and the shore map cover, how fast light fades with depth, and uSea: 1 on salt water, share of the waves that reaches a spot, what limits them in the shallows, size of the wave pattern
   uShB: v(new THREE.Vector4(-344, -424, 768, 1008)), uSdB: v(new THREE.Vector3(-340, -420, 2.5)), uSdN: v(new THREE.Vector2(305, 401)), uExt: v(new THREE.Vector3(4.25, 2.375, 3.125)), uSea: v(new THREE.Vector4(0, 1, 0, 113)),
 };
-export function setPlace(p, reg) { const g = p.grid; U.uShB.value.set(g.x0 - g.st / 2, g.z0 - g.st / 2, g.nx * g.st, g.nz * g.st); U.uSdB.value.set(reg.x0, reg.z0, reg.st); U.uSdN.value.set(reg.nx, reg.nz); U.uHazeK.value = p.haze; U.uExt.value.set(...(p.clear || [4.25, 2.375, 3.125])); U.uSea.value.set(p.sea ? 1 : 0, 1, 0, p.tile); }
+// colour of the light scattered back out of deep water
+export const BODY = [.0115, .0285, .0265];
+export function setPlace(p, reg) { (p.body || [.0115, .0285, .0265]).forEach((v, i) => { BODY[i] = v; }); const g = p.grid; U.uShB.value.set(g.x0 - g.st / 2, g.z0 - g.st / 2, g.nx * g.st, g.nz * g.st); U.uSdB.value.set(reg.x0, reg.z0, reg.st); U.uSdN.value.set(reg.nx, reg.nz); U.uHazeK.value = p.haze; U.uExt.value.set(...(p.clear || [4.25, 2.375, 3.125])); U.uSea.value.set(p.sea ? 1 : 0, 1, 0, p.tile); }
 export const GLSL = /* glsl */`
 #define PI 3.14159265
 uniform float uTime,uHazeK,uShOn,uUnder; uniform vec3 uSunDir,uSun,uSkyUp,uGnd,uBody,uCam; uniform sampler2D uPano,uGust,uShel,uWv,uSh,uSdf,uCloud; uniform vec4 uG,uG2,uShB,uSea; uniform vec3 uSdB,uExt; uniform vec2 uWindV,uCloudOff,uSdN; uniform mat4 uShM;
@@ -21,6 +23,8 @@ vec3 skyDir(vec3 d,float lod){float el=asin(clamp(abs(d.y),0.,1.));return textur
 vec3 hazeCol(vec3 d){return skyDir(normalize(vec3(d.x,max(d.y,0.)*.5+.035,d.z)),6.);}
 vec3 haze(vec3 c,vec3 wp){vec3 d=wp-uCam;float l=length(d),f=1.-exp(-l*uHazeK);return mix(c,hazeCol(d/l),f);}
 float gustN(vec2 p){vec2 h=vec2(.5/128.);vec2 q=p/uG.z;return .72*textureLod(uGust,q+uG.xy+h,0.).r+.45*textureLod(uGust,q*2.63+uG2.xy+h,0.).r;}
+// small waves running up the sand and back
+float lap(vec2 p){return sin(uTime*1.45+sin(p.x*.11+p.y*.05)*2.1+sin(p.y*.09-p.x*.04)*1.8);}
 vec4 shoreAt(vec2 p){return textureLod(uSdf,((p-uSdB.xy)/uSdB.z+.5)/uSdN,0.);}
 float shoal(vec2 p){return clamp(.06-shoreAt(p).g*uSea.z,0.,1.);}
 vec3 shelter(vec2 p){vec3 s=textureLod(uShel,(p-uShB.xy)/uShB.zw,0.).rgb;if(uSea.x>.5)s.g=min(s.g*uSea.y,1.5)*shoal(p);return s;}

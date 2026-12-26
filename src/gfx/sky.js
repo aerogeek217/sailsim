@@ -1,5 +1,5 @@
 // Physically based clear-sky colour plus ray-marched fair-weather cumulus, baked into a panorama a slice at a time.
-import * as THREE from 'three'; import { U, GLSL, FSQ, pass, rt, half } from './common.js'; import { rng } from '../wind.js';
+import * as THREE from 'three'; import { U, GLSL, FSQ, pass, rt, half, BODY } from './common.js'; import { rng } from '../wind.js';
 function noise3D(N) {
   const out = new Uint8Array(N * N * N * 2), r = rng(77);
   const worley = f => { const p = new Float32Array(f * f * f * 3); for (let i = 0; i < p.length; i++) p[i] = r(); return (x, y, z) => { x *= f; y *= f; z *= f; const ix = x | 0, iy = y | 0, iz = z | 0; let m = 9; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let c = -1; c < 2; c++) { const X = ix + a, Y = iy + b, Z = iz + c, k = (((Z + f) % f) * f * f + ((Y + f) % f) * f + (X + f) % f) * 3, dx = X + p[k] - x, dy = Y + p[k + 1] - y, dz = Z + p[k + 2] - z, d = dx * dx + dy * dy + dz * dz; if (d < m) m = d; } return 1 - Math.min(1, Math.sqrt(m)); }; };
@@ -53,7 +53,7 @@ void main(){float az=(vUv.x-.5)*6.2831853,v=clamp((vUv.y-.001)/.998,0.,1.),el=v*
   // light colours computed on the CPU from the same atmosphere
   light() {
     const s = this.sunVec(), T = [5.8e-6, 13.5e-6, 33.1e-6].map((b, i) => { const am = 1 / (Math.max(.02, s.y) + .15 * Math.pow(Math.max(.5, 3.885 + this.elev), -1.253) * 5), bm = 4e-6 * this.hazy; return Math.exp(-(b * 8000 + bm * 1.1 * 1200 + [.65e-6, 1.881e-6, .085e-6][i] * 15000) * Math.min(am, 26)); });
-    U.uSunDir.value.copy(s); const k = 6.6 / Math.PI * .8; U.uSun.value.set(T[0] * k, T[1] * k, T[2] * k); const e = Math.max(.05, Math.min(1, s.y * 1.5)); U.uSkyUp.value.set(.155, .235, .37).multiplyScalar(.35 + .85 * e); const g = (T[1] * k * s.y * .6 + .12 * e); U.uGnd.value.set(.095 * g + .012, .115 * g + .016, .05 * g + .012); const b = (s.y * T[1] * k * .8 + .22 * e); U.uBody.value.set(.0115 * b, .0285 * b, .0265 * b).multiplyScalar(1.7);
+    U.uSunDir.value.copy(s); const k = 6.6 / Math.PI * .8; U.uSun.value.set(T[0] * k, T[1] * k, T[2] * k); const e = Math.max(.05, Math.min(1, s.y * 1.5)); U.uSkyUp.value.set(.155, .235, .37).multiplyScalar(.35 + .85 * e); const g = (T[1] * k * s.y * .6 + .12 * e); U.uGnd.value.set(.095 * g + .012, .115 * g + .016, .05 * g + .012); const b = (s.y * T[1] * k * .8 + .22 * e); U.uBody.value.set(BODY[0] * b, BODY[1] * b, BODY[2] * b).multiplyScalar(1.7);
     this.m.uniforms.uSunN.value.copy(s); this.m.uniforms.uBM.value = 4e-6 * this.hazy; this.m.uniforms.uCover.value = this.cover; U.uCloudOff.value.copy(this.off);
   }
   bakeTile(target, i, n) { const h = Math.ceil(this.H / n), y = i * h; if (y >= this.H) return; target.scissorTest = true; target.scissor.set(0, y, this.W, Math.min(h, this.H - y)); target.texture.generateMipmaps = i === n - 1; pass(this.r, this.m, target); target.scissorTest = false; }

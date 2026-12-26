@@ -18,11 +18,18 @@ export class Geo {
   blob(x, y, z, rx, ry, rz, col, mt = 0, n = 8, f) { const rows = []; for (let j = 0; j <= n; j++) { const t = j / n * Math.PI, r = []; for (let k = 0; k <= n * 2; k++) { const a = k / (n * 2) * 6.28319, q = f ? f(t, a) : 1; r.push([x + Math.sin(t) * Math.cos(a) * rx * q, y + Math.cos(t) * ry * q, z + Math.sin(t) * Math.sin(a) * rz * q]); } rows.push(r); } this.loft(rows, col, mt, true); }
   geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute('mt', new THREE.Float32BufferAttribute(this.m, 3)); g.setIndex(this.i); return g; }
 }
-export const worldMat = (o = {}) => mat(/* glsl */`attribute vec3 color,mt;varying vec3 vW,vN,vC,vM;uniform float uFlag;void main(){vec4 w=modelMatrix*vec4(position,1.);
+export const worldMat = (o = {}) => mat(/* glsl */`attribute vec3 color,mt;varying vec3 vW,vN,vC,vM;uniform float uFlag;void main(){mat4 M=modelMatrix;vC=color;
+#ifdef USE_INSTANCING
+ M=M*instanceMatrix;
+#endif
+#ifdef USE_INSTANCING_COLOR
+ vC*=instanceColor;
+#endif
+ vec4 w=M*vec4(position,1.);
 #ifdef FLAG
  float k=mt.y;float a=sin(uTime*7.-k*5.+w.x)*k*.16;w.xyz+=vec3(-uWindV.y,0.,uWindV.x)*a+vec3(0.,-k*k*.10/(1.+uFlag*.12),0.);
 #endif
- vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);vC=color;vM=mt;gl_Position=projectionMatrix*viewMatrix*w;}`.replace('uniform float uFlag;', 'uniform float uFlag,uTime;uniform vec2 uWindV;'), /* glsl */`varying vec3 vW,vN,vC,vM;
+ vW=w.xyz;vN=normalize(mat3(M)*normal);vM=mt;gl_Position=projectionMatrix*viewMatrix*w;}`.replace('uniform float uFlag;', 'uniform float uFlag,uTime;uniform vec2 uWindV;'), /* glsl */`varying vec3 vW,vN,vC,vM;
 void main(){vec3 N=normalize(vN)*(gl_FrontFacing?1.:-1.);vec3 V=normalize(uCam-vW);vec3 c=vC;float m=floor(vM.x+.5);vec2 u=vM.yz;float gl=0.,ao=1.;float fw=fwidth(u.x)+fwidth(u.y);
  if(m==1.){float r=fract(u.y/.125);float e=smoothstep(.0,.12+fw*4.,r)*mix(1.,.9,r);c*=mix(1.,.62+.38*e,exp(-fw*14.));c*=.93+.1*vnoise(vec2(u.x*1.5,floor(u.y/.125)*3.7));}
  else if(m==2.){float ro=floor(u.y/.16);float x=u.x/.3+hash12(vec2(ro,3.))*1.;float h=hash12(vec2(floor(x),ro));float k=exp(-fw*7.);c*=mix(1.,.74+.42*h,k);c*=mix(1.,smoothstep(0.,.16,fract(u.y/.16))*.35+.65,k);c*=.9+.2*fbm(u*.8);}

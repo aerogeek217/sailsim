@@ -49,10 +49,11 @@ void main(){ivec2 i=ivec2(gl_FragCoord.xy)+ivec2(sh);vec4 v=T(i);float vd=0.;for
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setIndex(idx);
     this.u = { uA0: { value: this.A.textures[0] }, uA1: { value: this.A.textures[1] }, uB1: { value: this.B.textures[1] }, uWk: { value: null }, uWc: { value: new THREE.Vector4(0, 0, WN * WC, 0) }, uCen: { value: new THREE.Vector2() }, uGrid: { value: new THREE.Vector2(this.dA, k) }, uRef: { value: null }, uRefOn: { value: 1 }, uRM: { value: new THREE.Matrix4() }, uFov: { value: new THREE.Vector2(1, 1) }, uBI: { value: Array.from({ length: 8 }, () => new THREE.Matrix4()) }, uBP: { value: Array.from({ length: 8 }, () => new THREE.Vector2(1e4, 0)) }, uBN: { value: 1 }, uFwd: { value: new THREE.Vector2(0, 1) }, uTexel: { value: TILE / N }, uHs: { value: .1 }, uFm: { value: this.f0.texture }, uFo: { value: foamTexture(aniso) }, uCap: { value: 1 }, uYm: { value: 0 } }; U.uWv.value = this.A.textures[0];
     this.mesh = new THREE.Mesh(geo, mat(/* glsl */`
-uniform sampler2D uA0,uShel,uSdf,uWk;uniform vec4 uShB,uSea;uniform vec3 uSdB;uniform vec2 uSdN;uniform vec2 uCen,uGrid;uniform float uTexel;uniform vec4 uWc;varying vec3 vW;varying vec2 vP;varying float vH;
+uniform sampler2D uA0,uShel,uSdf,uWk;uniform vec4 uShB,uSea;uniform vec3 uSdB;uniform vec2 uSdN;uniform vec2 uCen,uGrid;uniform float uTexel,uTime;uniform vec4 uWc;varying vec3 vW;varying vec2 vP;varying float vH;
+float lap(vec2 p){return sin(uTime*1.45+sin(p.x*.11+p.y*.05)*2.1+sin(p.y*.09-p.x*.04)*1.8);}
 float shoreWaves(vec2 p){float s=textureLod(uShel,(p-uShB.xy)/uShB.zw,0.).g;if(uSea.x>.5)s=min(s*uSea.y,1.5)*clamp(.06-textureLod(uSdf,((p-uSdB.xy)/uSdB.z+.5)/uSdN,0.).g*uSea.z,0.,1.);return s;}
 void main(){float r=position.x;vec2 P=uCen+r*position.yz;float cell=max(r*uGrid.x,(r+2.2)*uGrid.y),lod=max(0.,log2(cell/uTexel)+.4);vec4 a=textureLod(uA0,P/uSea.w,lod);float s=shoreWaves(P);vec2 wq=(P-uWc.xy)/uWc.z+.5;float wk=0.;if(wq.x>0.&&wq.y>0.&&wq.x<1.&&wq.y<1.&&cell<1.2)wk=textureLod(uWk,wq,0.).x*smoothstep(1.2,.5,cell);
- vH=a.x*s;vP=P;vW=vec3(P.x+a.y*s*.75,vH+wk,P.y+a.z*s*.75);gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`, HULL_GLSL + /* glsl */`
+ vH=a.x*s;vP=P;vW=vec3(P.x+a.y*s*.75,vH+wk,P.y+a.z*s*.75);if(uSea.x>.5){float y=textureLod(uSdf,((P-uSdB.xy)/uSdB.z+.5)/uSdN,0.).g;if(y>-1.5)vW.y+=.07*(lap(P)+.6)*exp(min(0.,y)*3.);}gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`, HULL_GLSL + /* glsl */`
 uniform sampler2D uA0,uA1,uB1,uWk,uRef,uFm,uFo;uniform float uCap;uniform vec4 uWc;uniform mat4 uRM,uBI[8];uniform vec2 uBP[8];uniform int uBN;uniform vec2 uFov,uFwd;uniform float uHs,uRefOn,uTexel,uYm;varying vec3 vW;varying vec2 vP;varying float vH;
 void main(){for(int i=0;i<8;i++){if(i>=uBN)break;vec2 e=vW.xz-uBP[i];if(dot(e,e)>5.5)continue;vec3 bq=(uBI[i]*vec4(vW,1.)).xyz;float hb=hWall(bq.x);if(hb>0.&&abs(bq.z)<hb-.010&&bq.y>.02&&bq.y<hDeck(bq.x)+.02)discard;}
  vec2 P=vP;vec3 D=vW-uCam;float dist=length(D);vec3 V=-D/dist;vec3 sh=shelter(P);float lw=localWind(P),gn=gustN(P);float rip=smoothstep(.5,6.2,lw)*(.65+.05*lw);
@@ -79,10 +80,11 @@ void main(){for(int i=0;i<8;i++){if(i>=uBN)break;vec2 e=vW.xz-uBP[i];if(dot(e,e)
  float fn=mix(t2.r,t2.g,.35);float fo=smoothstep(1.02-wk.z*1.05,1.35-wk.z*1.0,fn*.46+.43),thin=0.;
  // whitecaps: the share of the water they cover grows with the wind as measured at sea (Monahan and O'Muircheartaigh 1980), so gusts carry more of them.
  // Bright and solid where a crest is breaking now, then a web that thins out and fades where it broke
- float wc=min(.07,uCap*3.84e-6*pow(1.165*lw*mix(.8,1.,min(sh.g,1.)),3.41))*smoothstep(3.6,5.6,lw),cap=0.,dp=wc*.5;if(dp>1e-5){float t=sqrt(-2.*log(dp)),zt=t-(2.30753+.27061*t)/(1.+t*(.99229+.04481*t)),ld=clamp(log2(dist*.0035/uTexel),0.,3.);vec2 mq=(P+(vec2(t2.g,t1.g)-.5)*.55)/uSea.w;
+ float wc=min(.07,uCap*3.84e-6*pow(1.165*lw*mix(.8,1.,min(sh.g,1.)),3.41))*smoothstep(3.6,5.6,lw),cap=0.,dp=wc*.5;if(uSea.x>.5){float ex=min(textureLod(uShel,(P-uShB.xy)/uShB.zw,0.).g*uSea.y,1.5)*uHs,zn=smoothstep(1.05,.55,max(0.,-shoreAt(P).g)*uSea.z)*smoothstep(.10,.34,ex);wc=max(wc,.17*zn);dp=wc*.5;} /* waves break where it gets too shallow for them */ if(dp>1e-5){float t=sqrt(-2.*log(dp)),zt=t-(2.30753+.27061*t)/(1.+t*(.99229+.04481*t)),ld=clamp(log2(dist*.0035/uTexel),0.,3.);vec2 mq=(P+(vec2(t2.g,t1.g)-.5)*.55)/uSea.w;
  float n=(t1.g-.5)*1.1,hh=textureLod(uFm,mq,ld).r+ld*.22+n,nw=textureLod(uA1,mq,ld).a+ld*.22+n,old=smoothstep(zt-.75,zt+1.1,hh),brk=smoothstep(zt-.1,zt+.8,nw),far=smoothstep(12.,70.,dist),c=clamp(old*.62+brk*.5,0.,.97),e=mix(.10,.5,far);
  cap=smoothstep(1.-c-e,1.-c+e,mix(web,.5,far*.6))*smoothstep(0.,.12,c)*mix(.45+.3*old,.95,brk);thin=old*.16;}
  fo=clamp(fo*smoothstep(.02,.25,wk.z)+cap+thin*(1.-cap),0.,1.)*(.80+.20*t2.r);
+ if(uSea.x>.5&&dist<900.){float y=shoreAt(P).g;if(y>-.9){float d=max(0.,vW.y-y),w=smoothstep(.13,.015,d)*smoothstep(-.9,.2,lap(P)+.8),b=smoothstep(.42,.06,-y)*.55;fo=max(fo,clamp(smoothstep(1.02-w*.9,1.25-w*.75,web*.62+.40)+smoothstep(.80,1.02,web*.55+b)*.8,0.,1.)*.9);}}
  vec3 fc=(uSun*max(uSunDir.y,.15)*shd+uSkyUp*1.05)*(.80+.16*t1.r);col*=1.-.58*clamp(gn,-.55,1.)*smoothstep(.0,.35,uG2.z);bc=vec3(0);float al=1.-(1.-F)*(1.-fo*.92)*(1.-(.34+.22*V.y)*max(0.,gn)*smoothstep(.0,.35,uG2.z));col=mix(col,fc,fo*.92);float hz=1.-exp(-dist*uHazeK);col=mix(col,hazeCol(-V)*al,hz);
  gl_FragColor=vec4(col,al);}`, this.u, { transparent: true, depthWrite: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, side: THREE.DoubleSide })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 5;
     // planar reflection
@@ -90,7 +92,7 @@ void main(){for(int i=0;i<8;i++){if(i>=uBN)break;vec2 e=vW.xz-uBP[i];if(dot(e,e)
   }
   resize(w, h) { this.reflRT.setSize(Math.max(8, w * this.rs | 0), Math.max(8, h * this.rs | 0)); }
   shareWind() {
-    const w = this.wind, T = w.tile, f = x => x - Math.floor(x); U.uG.value.set(f(-w.ox), f(-w.oz), T, w.speed); U.uG2.value.set(f(-w.ox * 2.63 + w.ox * .4 + .37), f(-w.oz * 2.63 + w.oz * .4 + .11), w.gust, w.shift); const v = w.windVec(w.dir); U.uWindV.value.set(v[0], v[1]);
+    if (this.wind.sea) { U.uSea.value.y = 1 / (this.wind.ref || 1); U.uSea.value.z = this.wind.limit; } const w = this.wind, T = w.tile, f = x => x - Math.floor(x); U.uG.value.set(f(-w.ox), f(-w.oz), T, w.speed); U.uG2.value.set(f(-w.ox * 2.63 + w.ox * .4 + .37), f(-w.oz * 2.63 + w.oz * .4 + .11), w.gust, w.shift); const v = w.windVec(w.dir); U.uWindV.value.set(v[0], v[1]);
     if (this.sv !== w.shelVersion) { this.sv = w.shelVersion; const d = this.shD, s = w.shel, k = w.treeShelter, f = THREE.DataUtils.toHalfFloat; for (let i = 0; i < s.length / 3; i++) { d[4 * i] = f(1 + (s[3 * i] - 1) * k); d[4 * i + 1] = f(Math.pow(s[3 * i + 1], w.wavePow)); d[4 * i + 2] = f(s[3 * i + 2]); d[4 * i + 3] = 15360; } U.uShel.value.needsUpdate = true; }
   }
   // boat pose for the wake: [x, z, cos, sin] of the bow direction

@@ -4,22 +4,24 @@ import { rng } from './wind.js'; import { WAYNEWOOD } from './places.js';
 export const G = 9.81, NW = 48;
 export class Waves {
   constructor(place = WAYNEWOOD) {
-    const TILE = this.tile = place.tile, L0 = place.longest, L1 = place.shortest, r = rng(5), c = [], seen = new Set(), R = 15, D = 18; this.bigger = 1;
+    const TILE = this.tile = place.tile, L0 = place.longest, L1 = place.shortest, r = rng(5), c = [], seen = new Set(), R = 15, D = 18; this.bigger = 1; this.fetch = 600; this.sea = !!place.sea; this.deep = place.deep || 0;
     for (let i = 0; i < R; i++) {
       const l0 = L0 * Math.pow(L1 / L0, i / (R - 1)), l1 = L0 * Math.pow(L1 / L0, (i + 1) / (R - 1)), w0 = Math.sqrt(6.283 * G / (l0 * Math.pow(l0 / l1, .5))), w1 = Math.sqrt(6.283 * G / (l1 * Math.pow(l0 / l1, .5)));
       for (let j = 0; j < D; j++) {
         const l = l0 * Math.pow(l1 / l0, (r() - .5) * .9), th = (j + r() * .9) / D * 6.2832, n = TILE / l; let a = Math.round(n * Math.cos(th)), b = Math.round(n * Math.sin(th)); if (!a && !b) a = 1;
         const key = a + ',' + b; if (seen.has(key)) continue; seen.add(key);
-        const kx = 6.283185 * a / TILE, kz = 6.283185 * b / TILE, k = Math.hypot(kx, kz), w = Math.sqrt(G * k);
+        const kx = 6.283185 * a / TILE, kz = 6.283185 * b / TILE, k = Math.hypot(kx, kz), w = Math.sqrt(place.deep ? G * k * Math.tanh(k * place.deep) : G * k);
         c.push({ kx, kz, k, w, dx: kx / k, dz: kz / k, dw: w1 - w0, ph: r() * 6.2832, a: 0, at: 0 });
       }
     }
     this.c = c; this.D = D; this.act = []; this.tick = 0; this.hs = 0; this.data = new Float32Array(NW * 4);
   }
   target(U, dirFrom) {
-    const F = 600 * this.bigger, a = dirFrom * Math.PI / 180, wx = -Math.sin(a), wz = Math.cos(a); U = Math.max(0.4, U * 1.165); // the growth curves want the wind at 10 m; ours is at 3 m
+    const F = this.fetch * this.bigger, a = dirFrom * Math.PI / 180, wx = -Math.sin(a), wz = Math.cos(a); U = Math.max(0.4, U * 1.165); // the growth curves want the wind at 10 m; ours is at 3 m
     // the bigger settings are a little steeper than waves that have settled, like chop on a shallow bay
-    const X = G * F / (U * U), wp = 6.2832 / (0.286 * Math.cbrt(X) * U / G), hs = Math.min(.062 * 6.2832 * G / (wp * wp), 0.0016 * Math.sqrt(X) * U * U / G * Math.min(1, U / 2.2) * (1 + .3 * Math.log10(this.bigger))); this.hsT = hs; this.wp = wp;
+    const X = G * F / (U * U); let wp = 6.2832 / (0.286 * Math.cbrt(X) * U / G), hs = Math.min(.062 * 6.2832 * G / (wp * wp), 0.0016 * Math.sqrt(X) * U * U / G * Math.min(1, U / 2.2) * (1 + .3 * Math.log10(this.bigger))); if (this.sea) { // over a shallow sound: growth measured by Young and Verhagen (1996), which levels off with depth as well as distance
+      const T = Math.tanh, q = G * this.deep / (U * U), Y = Math.min(X, 5e4), a = T(.493 * q ** .75), b = T(1.505 * q ** .375); hs = Math.min(hs * 1.1, 4 * U * U / G * Math.sqrt(3.64e-3 * (a * T(3.13e-3 * Y ** .57 / a)) ** 1.74)); wp = Math.max(wp, 6.2832 * .133 * (b * T(5.215e-4 * Y ** .73 / b)) ** -.37 * G / U); }
+    this.hsT = hs; this.wp = wp;
     let e = 0; for (const q of this.c) {
       const c = q.dx * wx + q.dz * wz, s = q.w <= wp ? .07 : .09, pk = Math.pow(3.3, Math.exp(-((q.w - wp) ** 2) / (2 * s * s * wp * wp)));
       const S = Math.pow(q.w, -5) * Math.exp(-1.25 * Math.pow(wp / q.w, 4)) * pk, Dn = c > 0 ? Math.pow(c, q.w < 1.4 * wp ? 5 : 2.6) : 0; q.e = S * q.dw * Dn; e += q.e;

@@ -210,7 +210,7 @@ export class Boat {
     if (docks) this.dockHit(docks, inv, add);
   }
   dockHit(docks, inv, add) {
-    for (const k of docks) { if (Math.abs(k.x - this.p[0]) > 14 || Math.abs(k.z - this.p[2]) > 14) continue; const c = Math.cos(k.a), n = Math.sin(k.a);
+    for (const k of docks) { const far = Math.max(14, k.l / 2 + 4); if (Math.abs(k.x - this.p[0]) > far || Math.abs(k.z - this.p[2]) > far) continue; const c = Math.cos(k.a), n = Math.sin(k.a);
       for (const x of [-2, -1, 0, 1, 2.05]) { const o = this.toWorld([x, .15, 0], [0, 0, 0]), dx = o[0] - k.x, dz = o[2] - k.z, l = dx * c + dz * n, t = -dx * n + dz * c, r = hull.beam(clamp(x, -2.09, 2.0)) + .02, ox = k.l / 2 + r - Math.abs(l), oz = k.w / 2 + r - Math.abs(t); if (ox > 0 && oz > 0) { let nx, nz, d; if (ox < oz) { d = ox; nx = Math.sign(l) * c; nz = Math.sign(l) * n; } else { d = oz; nx = -Math.sign(t) * n; nz = Math.sign(t) * c; } const vn = this.v[0] * nx + this.v[2] * nz, f = Math.max(0, Math.min(1500, d * 5200) - vn * 300), b = inv(nx * f - this.v[0] * 40, 0, nz * f - this.v[2] * 40); add(b[0], 0, b[2], x, .2, 0); this.bump = Math.max(this.bump || 0, -vn); } } }
   }
 }

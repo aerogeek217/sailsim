@@ -1,14 +1,16 @@
 // Cottages on their real footprints, docks where the aerial photo shows them, and the clutter of lake life.
-import * as THREE from 'three'; import { Geo, M, worldMat } from './build.js'; import { rng } from '../wind.js';
+import * as THREE from 'three'; import { Geo, M, worldMat } from './build.js'; import { rng } from '../wind.js'; import { seaside, pileUp } from './seaside.js';
 const s2l = v => { v /= 255; return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); };
 const SID = [0xe9e6dc, 0xd9d3c0, 0x6f4a33, 0x8b5a3c, 0x7c2f25, 0x8fa08a, 0x8a9aa6, 0x5b4636, 0xc9b98f, 0x5f7468, 0xf0eee8, 0x9a8466], TRIM = 0xf1efe8, WOOD = 0x9b8a70, CH = [0x2aa9b0, 0x2aa9b0, 0xd8d8d2, 0x2f7f86, 0xc94b3a, 0x7a5a3e];
-export function buildVillage(lake) {
-  const g = new Geo(), r = rng(404), docks = [], swim = [], lights = [];
+// weathered cedar shingles, white and grey paint
+const CAPE = [0x8f897d, 0x989184, 0x857f74, 0xa39c8e, 0x8b8578, 0xefece4, 0xd8d5ca, 0x7d8b93];
+export function buildVillage(lake, low) {
+  const sea = lake.place.sea, g = new Geo(), r = rng(404), docks = [], poles = [];
   const win = (x, y, z, w, h, side) => { const d = .05; g.at(x, y, z, side, () => { g.box(0, -.07, 0, w + .2, h + .14, .08, TRIM, 0, 'n'); g.poly([[-w / 2, 0, d], [w / 2, 0, d], [w / 2, h, d], [-w / 2, h, d]], 0x223038, M.GLASS); g.box(0, 0, d, .045, h, .02, TRIM, 0, 'nb'); g.box(0, h * .5 - .02, d, w, .045, .02, TRIM, 0, 'nb'); }); };
   const house = (b, idx) => {
     let [x, z, w, d, a, s, R, G, B] = b; const near = Math.abs(s) < 62, small = w * d < 42; let ry = -a * Math.PI / 180; const [gx, gz] = near ? lake.grad(x, z) : [0, 1]; let front = 1; { const c = Math.cos(ry), n = Math.sin(ry), dz = -gx * n + -gz * c; front = dz >= 0 ? 1 : -1; } if (front < 0) ry += Math.PI; w = Math.max(4, w - .8); d = Math.max(3.4, d - .8);
     let lo = 1e9, hi = -1e9; for (const u of [-.5, 0, .5]) for (const v of [-.5, 0, .5]) { const X = x + u * w * Math.cos(ry) + v * d * Math.sin(ry), Z = z - u * w * Math.sin(ry) + v * d * Math.cos(ry), h = lake.height(X, Z); lo = Math.min(lo, h); hi = Math.max(hi, h); }
-    const base = Math.min(hi + .12, lo + 2.6), sid = SID[(r() * SID.length) | 0], mt = r() < .8 ? M.SIDING : M.PLANK, st = small ? 1 : r() < .42 ? 2 : 1.35, H = small ? 2.3 : st === 2 ? 5.1 : st > 1 ? 3.0 : 2.6, roof = [s2l(R) * .62, s2l(G) * .62, s2l(B) * .62], pit = (st === 1.35 ? .62 : .42) + r() * .16, o = .45, rh = d / 2 * pit;
+    const base = Math.min(hi + .12, lo + 2.6), si = (r() * (sea ? CAPE : SID).length) | 0, sid = (sea ? CAPE : SID)[si], mt = sea ? (si < 5 ? M.SHINGLE : M.SIDING) : r() < .8 ? M.SIDING : M.PLANK, st = small ? 1 : r() < .42 ? 2 : 1.35, H = small ? 2.3 : st === 2 ? 5.1 : st > 1 ? 3.0 : 2.6, roof = [s2l(R) * .62, s2l(G) * .62, s2l(B) * .62], pit = (st === 1.35 ? .62 : .42) + r() * .16, o = .45, rh = d / 2 * pit;
     g.at(x, base, z, ry, () => {
       g.box(0, lo - base - .6, 0, w - .1, base - lo + .6, d - .1, 0x8d8a84, M.STONE, 'tb'); g.box(0, 0, 0, w, H, d, sid, mt, 'tb');
       for (const e of [-1, 1]) { const X = e * w / 2; e > 0 ? g.poly([[X, H, d / 2], [X, H, -d / 2], [X, H + rh, 0]], sid, mt) : g.poly([[X, H, -d / 2], [X, H, d / 2], [X, H + rh, 0]], sid, mt); }
@@ -26,6 +28,8 @@ export function buildVillage(lake) {
   const skiff = (x, y, z, ry, L, B, D, col, ins) => g.at(x, y, z, ry, () => { const rows = [], inn = []; for (let j = 0; j <= 10; j++) { const t = j / 10, X = -L / 2 + L * t, b = B / 2 * (t < .5 ? .82 + .36 * t : Math.pow(Math.max(0, 1 - Math.pow((t - .5) / .5, 2.2)), .7) * 1), yb = .0 + .3 * D * Math.pow(Math.max(0, (t - .5) / .5), 2), yt = D + .12 * t * t; const S = k => [[X, yt, -b * k], [X, yb + .05, -b * .74 * k], [X, yb, 0], [X, yb + .05, b * .74 * k], [X, yt, b * k]]; rows.push(S(1)); inn.push(S(.94).map(q => [q[0], q[1] + .02, q[2]])); } g.loft(rows, col, M.GLOSS, false); g.loft(inn, ins, 0, true); g.poly([[-L / 2, D, -B * .41], [-L / 2, .05, -B * .3], [-L / 2, .05, B * .3], [-L / 2, D, B * .41]], col, M.GLOSS); for (const t of [-.28, .08]) g.box(t * L, D * .62, 0, .26, .03, B * .86, WOOD); });
   const kayak = (x, y, z, ry, L, col) => g.at(x, y, z, ry, () => { const rows = []; for (let j = 0; j <= 12; j++) { const t = j / 12 * 2 - 1, b = .33 * Math.pow(1 - t * t, .62), y0 = .1 * t * t * t * t, row = []; for (let k = 0; k <= 8; k++) { const a = k / 8 * 6.283; row.push([t * L / 2, .15 + y0 + Math.sin(a) * .15 * Math.pow(1 - t * t, .4), Math.cos(a) * b]); } rows.push(row); } g.loft(rows, col, M.GLOSS, true); g.blob(0, .27, 0, .42, .06, .2, 0x15181a, 0, 5); });
   const pontoon = (x, z, ry, col) => g.at(x, 0, z, ry, () => { for (const s of [-.75, .75]) g.bar([-2.1, .05, s], [2.1, .05, s], .3, 0xb9bdc0, M.GLOSS, 10); g.box(0, .34, 0, 4.3, .08, 2.0, 0xcfd2d0); for (const s of [-1, 1]) g.box(0, .42, s * .95, 4.0, .5, .05, col, M.GLOSS); g.box(-1.2, .42, 0, .6, .45, 1.4, 0xe6e2d4); g.box(.9, .42, .5, .6, .7, .5, 0xe6e2d4); for (const X of [-1.5, 1.3]) for (const s of [-.9, .9]) g.bar([X, .4, s], [X * .92, 2.15, s], .022, 0xc8c8c8, 0, 5); g.box(-.05, 2.15, 0, 3.1, .06, 2.0, 0xe9ece8); g.bar([-2.2, .2, 0], [-2.3, .9, 0], .14, 0x202326, 0, 6); });
+  const beach = sea ? seaside({ g, r, lake, docks, poles, house, chair, skiff, kayak }) : null; if (!sea) lakeside();
+  function lakeside() {
   lake.bld.forEach(house);
   // docks
   const nearHouse = (x, z) => lake.bld.reduce((m, b) => Math.min(m, Math.hypot(b[0] - x, b[1] - z)), 1e9), list = lake.dock.map(d => [d[0], d[1], d[2]]);
@@ -46,11 +50,12 @@ export function buildVillage(lake) {
   g.at(381, lake.height(381, 2) + .12, 2, .22, () => { g.poly([[-9, 0, 17], [9, 0, 17], [9, 0, -17], [-9, 0, -17]], 0x2f5a44, M.COURT, [[-9, 17], [9, 17], [9, -17], [-9, -17]]); g.box(0, 0, 0, 12.8, 1, .03, 0x222222, M.SCREEN); });
   // rocks along the waterline
   for (let i = 0, k = 0; i < 9000 && k < 900; i++) { const x = -330 + r() * 740, z = -410 + r() * 980, s = lake.sdf(x, z); if (s < -1.6 || s > .9) continue; k++; const q = .12 + Math.pow(r(), 3) * .62, sd = r() * 9; g.blob(x, lake.height(x, z) + q * .15, z, q * (1 + r() * .6), q * (.5 + r() * .35), q * (1 + r() * .5), [.10 + r() * .1, .098 + r() * .09, .088 + r() * .08], 0, 4, (t, a) => .82 + .2 * Math.sin(a * 2 + sd) * Math.sin(t * 3 + sd) + .13 * Math.sin(a * 5 + sd * 2)); }
+  }
   const mesh = new THREE.Mesh(g.geo(), worldMat()); mesh.matrixAutoUpdate = false; const group = new THREE.Group(); group.add(mesh);
   // flags
   const fg = new Geo(), stripe = (p, k) => { const n = 12; const v = new THREE.Vector3(); for (let i = 0; i < n; i++) for (let j = 0; j < 7; j++) { const x0 = i / n * 1.25, x1 = (i + 1) / n * 1.25, y0 = -j / 7 * .75, y1 = -(j + 1) / 7 * .75, blue = i < 5 && j < 4; fg.poly([[x0, y1, 0], [x1, y1, 0], [x1, y0, 0], [x0, y0, 0]], blue ? 0x24345e : j % 2 ? 0xf2efe9 : 0xb02a35, 0, [[x0, 0], [x1, 0], [x1, 0], [x0, 0]]); } }; stripe();
-  const fgeo = fg.geo(), fm = worldMat({ defines: { FLAG: 1 } }), flags = []; for (const d of docks) if (d.fp) { const m = new THREE.Mesh(fgeo, fm); m.position.set(...d.fp); group.add(m); flags.push(m); }
-  return { group, mesh, docks, flags, flagMat: fm, tris: g.i.length / 3 };
+  const fgeo = fg.geo(), fm = worldMat({ defines: { FLAG: 1 } }), flags = []; for (const q of [...docks.filter(d => d.fp).map(d => d.fp), ...poles]) { const m = new THREE.Mesh(fgeo, fm); m.position.set(...q); group.add(m); flags.push(m); }
+  return { group, mesh, docks, solids: beach ? [...docks, ...beach.solids] : docks, views: beach ? beach.views : docks, rocks: sea ? pileUp(lake, low) : null, flags, flagMat: fm, tris: g.i.length / 3 };
 }
 // things that float: mooring buoys, a swim raft, the little flag float from the photo
 export function buildFloats(lake) {
