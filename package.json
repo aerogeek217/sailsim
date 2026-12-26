@@ -2,7 +2,7 @@
   "type": "module",
   "name": "sailsim",
   "version": "1.0.0",
-  "description": "A Sunfish sailing simulator set on Waynewood Lake, Pennsylvania. Builds to one offline HTML file.",
+  "description": "A sailing simulator for a Sunfish or a Laser, set on Waynewood Lake, Pennsylvania, and at Kalmus Beach on Cape Cod. Builds to one offline HTML file.",
   "scripts": {
     "build": "node tools/build.mjs",
     "build:air": "tools/build_air.sh",
@@ -24,6 +24,9 @@
     "test:page-race": "node tools/live.mjs race",
     "test:page-map": "node tools/live.mjs map",
     "test:page-course": "node tools/live.mjs course",
+    "test:life": "node tools/test_life.mjs 20",
+    "test:race-life": "LIFE=1 node tools/test_race.mjs 180 13 .35 9 6 1 fast 2 -std -v",
+    "test:page-boat": "node tools/live.mjs boat",
     "test:beach": "node tools/test_beach.mjs",
     "test:page-place": "node tools/live.mjs place",
     "test:page-open": "node tools/test_open.mjs",

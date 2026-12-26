@@ -27,7 +27,7 @@ export const SUNFISH = {
   vang: false, badTack: true, sheet: [3, 105],
   mHull: 74, hullKg: 61, hullAt: [-.12, .2], rigKg: 13, rigUp: 1.75, rigBack: 1.1, inertia: [78, 165, 250], added: [95, 45], cg: [-.12, .5, 0],
   afloat: .15, boomI: 15, boomW: [9, 1.35], sparLift: [[0, 1.6, .002], [0, 2.7, .002], [1.3, 1.4, .0018], [2.9, 1.55, .0024], [-.1, 2.3, .0018], [.8, 4.3, .0026]],   // floating spars: [metres behind the mast, height, volume]
-  ext: .92, feet: [.08, .31, .196], seat: .55, lever: 2.45, heelTo: 4, driveArm: 2.4, hullTurn: 28, reach: .97, reachU: .035, crewX: -.72, crewY: .63, touch: 0,
+  ext: .92, feet: [.08, .31, .196], seat: .55, lever: 2.45, heelTo: 4, driveArm: 2.4, hullTurn: 28, reach: .97, reachU: .035, crewX: -.72, crewY: .63,
   // Drag area of everything but the sail, m2, end on and side on: sailor .55 and .6, hull .2 and .6 (partly sheltered by the water), mast and spars .2 and .1
   windage: [.95, 1.3],
   // Lift and drag of a slice of sail against angle of attack. Past 40 degrees these follow the wind-tunnel tests of a Laser sail (tools/data), the nearest
