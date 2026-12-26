@@ -22,6 +22,9 @@ button,select,input{font:inherit;color:inherit}button{background:none;border:0;p
 kbd{font:600 14px Barlow,sans-serif;border:1px solid rgba(243,241,232,.4);border-radius:5px;padding:0 6px;display:inline-block;min-width:24px;text-align:center}.keys{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;margin:6px 0;align-items:baseline}
 body.clean:not(.touch) .p:not(#toast):not(#say){display:none}@media(max-width:1370px){#inst .x2{display:none!important}#inst{gap:14px}#inst dl{gap:14px}}@media(max-width:1170px){#inst .x1{display:none}}@media(max-width:1010px){#bar label span{display:none}#bar button,#bar select{padding:6px 9px}}@media(max-width:1080px){#say{max-width:min(420px,calc(100vw - 600px));font-size:16px}#map{width:250px}#map .r{font-size:14px;gap:2px}#helm{width:240px}}@media(max-width:760px){#helm{width:210px}#map{width:210px}#pre{display:none}#say{bottom:auto;top:130px;max-width:86vw}}@media(max-height:660px){#map:not(.big){width:240px}#map:not(.big) .r{font-size:14px;gap:2px}#helm{width:236px}#pre button{font-size:13px;padding:2px 6px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* ---------- which boat ---------- */
+body:not(.vang) .v-only{display:none!important}body.laser #load .sf,body:not(.laser) #load .lz{display:none}
+
 /* ---------- phones and tablets ---------- */
 .tch,.pad,#tb,#go{display:none}
 body{--l:max(12px,env(safe-area-inset-left));--r:max(12px,env(safe-area-inset-right));--t:max(10px,env(safe-area-inset-top));--b:max(12px,env(safe-area-inset-bottom));--mh:0;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}

@@ -20,6 +20,11 @@ export function sailCase(P, o = {}) {
   const T = (o.T || 12) * (o.c || 2) / V, q = .5 * RHO * V * V * S, F = [0, 0, 0], M = [0, 0, 0], H = []; let w = 0; const t0 = performance.now(); while (air.t < T) { const dt = air.step(), r = air.read(); H.push([air.t, r.F]); if (air.t > T * (o.from ?? .5)) { for (let i = 0; i < 3; i++) { F[i] += dt * r.F[i] / q; M[i] += dt * r.M[i] / q; } w += dt; } }
   return { CD: F[0] / w, CY: F[1] / w, CZ: F[2] / w, M: M.map(x => x / w), S, air, H, q, ms: (performance.now() - t0) / H.length, cells: air.cells, pts, lay };
 }
+// any sail given as strips (le: how far its front edge is behind the mast, c: width, y: height), with the same belly and twist rules as the triangle below
+export function strips(S, { cam = .1, draft = .42, twist = 0 }, a) {
+  const at = (v, k) => { const t = Math.max(0, Math.min(S.length - 1.001, v * S.length - .5)), i = t | 0, d = v * S.length - .5 - i; return S[i][k] + (S[i + 1][k] - S[i][k]) * d; };
+  return (u, v) => { const c = Math.max(.03, at(v, 'c')), x = at(v, 'le') + c * u, b = (a - twist * v) * D, p = draft, n = cam * c * (u < p ? (2 * p * u - u * u) / (p * p) : (1 - 2 * p + 2 * p * u - u * u) / ((1 - p) * (1 - p))); return [x * Math.cos(b) + n * Math.sin(b), at(v, 'y'), -x * Math.sin(b) + n * Math.cos(b)]; };
+}
 // triangular sail: luff from tack to peak, chord at angle a (degrees) to the wind at the boom and `twist` more at the peak, belly `cam` of the chord
 export function triangle({ tack = [0, 0], peak, clew, cam = .1, draft = .42, twist = 0 }, a) {
   return (u, v) => { const lx = tack[0] + (peak[0] - tack[0]) * v, ly = tack[1] + (peak[1] - tack[1]) * v, tx = clew[0] + (peak[0] - clew[0]) * v, ty = clew[1] + (peak[1] - clew[1]) * v, c = tx - lx, x = lx + c * u, y = ly + (ty - ly) * u, b = (a - twist * v) * D, p = draft, n = cam * c * (u < p ? (2 * p * u - u * u) / (p * p) : (1 - 2 * p + 2 * p * u - u * u) / ((1 - p) * (1 - p))); return [x * Math.cos(b) + n * Math.sin(b), y, -x * Math.sin(b) + n * Math.cos(b)]; };

@@ -1,7 +1,7 @@
 // Playing with thumbs: sliders for the tiller, the sail line and the daggerboard, a few buttons, and the same advice worded for a screen instead of keys.
-import { bestBoard } from './polar.js';
+import { bestBoard } from './polar.js'; import { onBoat } from './boat.js';
 const $ = s => document.querySelector(s), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), D = Math.PI / 180, K = 46; // K: how wide a slider's knob is
-export const SHEET = [3, 105]; // the sail line: pulled right in, let right out
+export let SHEET = [3, 105]; onBoat(k => { SHEET = k.sheet; }); // the sail line: pulled right in, let right out
 
 export const TOUCH_HTML = `<nav id="tb" class="p" aria-label="Screen"><button id="t-map" aria-expanded="false">Map</button><button id="t-hide">Hide</button><button id="t-menu" aria-expanded="false">Menu</button></nav>
 <div class="pad p" id="pt" role="slider" aria-label="Tiller" aria-valuemin="-42" aria-valuemax="42" aria-valuenow="0"><div class="pl"><b id="pt-n">Tiller</b> <span id="pt-v"></span></div><div class="tr"><i class="mid"></i><i class="kn"></i></div></div>
@@ -10,7 +10,7 @@ export const TOUCH_HTML = `<nav id="tb" class="p" aria-label="Screen"><button id
 <button id="go"></button>`;
 
 // The same words without the keys. Everything the coach and the race officials say passes through here on a touch screen.
-export const tapWords = t => t.replace(/, with [WASDQE],/g, '').replace(/ with [WASDQE]\b/g, '').replace(/Press Space to climb aboard/, 'Tap the button to climb aboard').replace(/Press Space to climb/, 'Tap the button to climb').replace(/ Press P to carry on\./, '');
+export const tapWords = t => t.replace(/, with [WASDQEZX],/g, '').replace(/ with [WASDQEZX]\b/g, '').replace(/Press Space to climb aboard/, 'Tap the button to climb aboard').replace(/Press Space to climb/, 'Tap the button to climb').replace(/ Press P to carry on\./, '');
 
 // Is this a phone or a tablet? A laptop that also has a touch screen starts with the mouse layout, and changes over the first time the screen is touched.
 export const coarse = () => { try { return matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches || (matchMedia('(pointer:coarse)').matches && navigator.maxTouchPoints > 1); } catch (e) { return false; } };

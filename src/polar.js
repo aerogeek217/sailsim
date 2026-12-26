@@ -1,11 +1,11 @@
 // Steady-state speed prediction from the same coefficients the live boat uses, plus "best trim right now".
 import { KIND, STRIP, NS, DIM, sailCoef, foilCoef, hullDrag, twistAt, rigShape, RHOA, RHO, G, D2R, cp, downwash, wake } from './boat.js';
 import { profile } from './wind.js';
-const C = [0, 0], RS = [undefined, 1];
+const C = [0, 0], RS = [0, 1];
 // forces from the sail for a wind given in boat axes (flow vector ax,az at 3 m, boat speed u, leeway lam), boom angle be; o=[Fx,Fz]
 // vang: how hard the vang is pulled on, for a boat that has one
 export function rigForce(wx, wz, u, vz, be, load, bad, o, vang) {
-  let hold, deep = 1; if (KIND.vang) { rigShape(vang === undefined ? .5 : vang, be, RS); hold = RS[0]; deep = RS[1]; }
+  let hold, deep = 0; if (KIND.vang) { rigShape(vang === undefined ? .5 : vang, be, RS); hold = RS[0]; deep = RS[1]; }
   let X = 0, Z = 0, M = 0, T = 0, a0 = 0; for (let i = 0; i < NS; i++) {
     const s = STRIP[i], pr = profile(s.y), rx = wx * pr - u, rz = wz * pr - vz, sp = Math.hypot(rx, rz) || 1e-6, sg0 = be > 0 ? 1 : -1, B = be + twistAt(s.f, load, hold) * sg0, cB = Math.cos(B), sB = Math.sin(B), ux = rx / sp, uz = rz / sp, dt = -ux * cB + uz * sB, dn = ux * sB + uz * cB, ia = Math.abs(Math.atan2(dn, dt)) / D2R; sailCoef(ia, KIND.badTack && dn > 0, C, deep);
     if (i === 3) a0 = Math.atan2(dn, dt) / D2R; const sg = dn >= 0 ? 1 : -1, Q = .5 * RHOA * sp * sp * s.A; let nx = -uz, nz = ux; if ((nx * sB + nz * cB < 0) !== (sg < 0)) { nx = -nx; nz = -nz; } const back = sg !== sg0 ? .25 : 1;
@@ -47,10 +47,11 @@ export const bestBoard = twa => { const T = KIND.board, n = T.length - 1; let k 
 // How hard the vang should be pulled on, 0 to 1: just snug upwind in a light wind, right on once there is more wind than the sailor can hold up, and eased for a reach or a run.
 // Swept in the full simulation
 export const bestVang = (tws, twa) => { const c = (x, a, b) => Math.max(a, Math.min(b, x)), up = c(.3 + (tws - 4.5) / 3 * .7, .3, 1), k = c((85 - twa) / 30, 0, 1); return .4 + (up - .4) * k; };
+export const twaOf = b => Math.abs(((b.tw[3] - b.heading + 540) % 360 + 360) % 360 - 180);
 const TR = new Trim();
 // Best boom angle for the wind the boat feels at this instant. now: what the present trim is worth; gain: how much of the hull's drag the best trim would win back
 export function bestTrim(boat) {
-  if (!boat.tw) return null; const t = TR.set(boat); let b0 = 3, f0 = -1e9; for (let b = 3; b <= 95; b += 4) { const v = t.at(b); if (v > f0) { f0 = v; b0 = b; } } const m = b0; for (let b = Math.max(2, m - 3); b <= m + 3; b++) { const v = t.at(b); if (v > f0) { f0 = v; b0 = b; } } t.at(b0); return { boom: b0, side: t.side, drive: f0, reach: t.r, inc: t.inc, R: t.R };
+  if (!boat.tw) return null; const t = TR.set(boat); const lo = KIND.sheet[0]; let b0 = lo, f0 = -1e9; for (let b = lo; b <= 95; b += 4) { const v = t.at(b); if (v > f0) { f0 = v; b0 = b; } } const m = b0; for (let b = Math.max(lo - 1, m - 3); b <= m + 3; b++) { const v = t.at(b); if (v > f0) { f0 = v; b0 = b; } } t.at(b0); return { boom: b0, side: t.side, drive: f0, reach: t.r, inc: t.inc, R: t.R };
 }
 
 // The sheet gives a little under load, so it has to come in slightly past the boom angle that is wanted
@@ -60,5 +61,6 @@ export function autoSheet(boat, best = bestTrim(boat)) {
   if (!best) return best; const b = boat.boom / D2R, lee = Math.sign(b) !== best.side && Math.abs(b) > 12 && Math.abs(boat.awa) < 168 && Math.abs(boat.awa) > 80;
   // tiller hard over to turn away from the wind and she won't go: let the sail out until she does
   const c01 = x => Math.max(0, Math.min(1, x)), aw = Math.abs(boat.awa || 0), f = c01((boat.crew.away - .45) / .45) * c01((aw - 24) / 14) * c01((boat.tw[2] - 4) / 3);
+  if (KIND.vang) boat.vangCmd = bestVang(boat.tw[2], twaOf(boat));
   boat.sheetCmd = lee ? 6 : sheetFor(boat, Math.min(95, best.boom + f * 34)); return best;
 }

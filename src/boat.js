@@ -5,6 +5,7 @@ const lerpT = (T, x) => { if (x <= T[0][0]) return T[0][1]; for (let i = 1; i < 
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 // The class that is afloat now, and its numbers. setBoat changes them all in place, so everything that has imported them sees the new boat
 export const DIM = {}, hull = {}, STRIP = [], NS = 8; export let KIND, SAIL_AREA, FULL, LITE;
+const HOOK = []; export const onBoat = f => { HOOK.push(f); if (KIND) f(KIND); }; // for anything that works something out from the boat's numbers: called now, and again whenever the boat changes
 const voxels = (nx, nz) => {
   const VOX = [], L = DIM.L, dx = L / nx;
   for (let i = 0; i < nx; i++) {
@@ -14,11 +15,12 @@ const voxels = (nx, nz) => {
   VOX.nx = nx; VOX.nz = nz; return VOX;
 };
 // ---- coefficients ----
-// Lift and drag of a slice of sail. deep: how full the sail is, 1 = as cut, less as the mast bends and pulls it flat (Laser)
-export function sailCoef(a, badTack, o, deep = 1) { // a: incidence 0..180 deg
+// Lift and drag of a slice of sail. deep: how full a Laser's sail is, 1 = as cut, less as the mast bends and pulls it flat; 0 for a sail that keeps its shape
+export function sailCoef(a, badTack, o, deep = 0) { // a: incidence 0..180 deg
   const r = a > 90; if (r) a = 180 - a; let l = lerpT(KIND.CL, a), d = lerpT(KIND.CD, a);
-  if (deep !== 1) { // flatter: less lift, but a cleaner sail at the small angles it is carried at in a breeze. Fuller than it was cut: baggy, with little more lift and a good deal more drag
-    const k = clamp((55 - a) / 20, 0, 1), e = deep - 1, m = l * (1 + (e < 0 ? .5 : .1) * e * k); d += .10 * (m * m - l * l) * k + e * (e < 0 ? .09 * clamp((24 - a) / 12, 0, 1) : .15 * k); l = m; }
+  if (deep) { // flatter: less lift, but a cleaner sail at the small angles it is carried at in a breeze. Fuller than it was cut: baggy, with little more lift and a good deal more drag
+    const k = clamp((55 - a) / 20, 0, 1), e = deep - 1, m = l * (1 + (e < 0 ? .5 : .1) * e * k); d += .10 * (m * m - l * l) * k + e * (e < 0 ? .03 * clamp((24 - a) / 12, 0, 1) : .15 * k); l = m;
+    const f = 4 + 12 * (deep - .6); if (a < f) d += .11 * (1 - a / f); /* a full sail starts to shake while a flat one is still drawing cleanly */ }
   if (badTack) { l *= 1 - .055 * clamp(a / 6, 0, 1) * clamp((60 - a) / 25, 0, 1); d += .014; }
   o[0] = r ? l * .72 : l; o[1] = d; return o;
 }
@@ -32,9 +34,11 @@ export function foilCoef(a, arE, o) { // a: signed radians -pi..pi
 export const hullDrag = (u, W) => lerpT(KIND.Rt, Math.abs(u)) * Math.pow(W / KIND.Rw, u > 1.6 ? 1.15 : .7);
 // How far the sail opens toward its top, in radians at height f of the way up. hold: how firmly the vang (or the sheet, pulled right in) keeps the boom down
 export const twistAt = (f, load, hold) => (hold === undefined ? 3 + 9 * load : (4 + 6 * load) + (4 + 18 * load) * (1 - hold)) * D2R * f;
+// How a Laser's rig looks at this moment: [how far the mast head bends back in metres, how far the boom end lifts, twist at the top (both in radians), depth of the sail as a share of its width]
+export function rigLook(b, o) { const load = Math.min(1, b.load || 0), hold = b.hold ?? .5, t = clamp((16 - Math.abs(b.boom) / D2R) / 9, 0, 1); o[0] = (.05 + .30 * Math.min(1, .82 * (b.vang ?? .5) + .26 * t) + .12 * load) * (b.state === 'sail' ? 1 : .4); o[1] = ((1 - hold) * (2 + 8 * load) - 1.2 * hold) * D2R; o[2] = twistAt(1, load, hold); o[3] = .035 + .075 * (b.belly ?? 1); return o; }
 // What the vang and a tightly pulled sheet do to a Laser's rig: [how firmly the boom is held down, how full that leaves the sail]
 export const rigShape = (vang, boom, o) => { const t = clamp((16 - Math.abs(boom) / D2R) / 9, 0, 1), bend = Math.min(1, .82 * vang + .26 * t); o[0] = Math.max(vang, .75 * t + .25 * vang); o[1] = 1.2 - .6 * bend; return o; };
-export function setBoat(id) { const k = KIND = BOATS[id] || BOATS.sunfish; for (const [o, n] of [[DIM, k.DIM], [hull, k.hull]]) { for (const q in o) delete o[q]; Object.assign(o, n); } STRIP.splice(0, 99, ...k.strips); SAIL_AREA = STRIP.reduce((s, q) => s + q.A, 0); FULL = voxels(13, 5); LITE = voxels(7, 3); return k; }
+export function setBoat(id) { const k = KIND = BOATS[id] || BOATS.sunfish; for (const [o, n] of [[DIM, k.DIM], [hull, k.hull]]) { for (const q in o) delete o[q]; Object.assign(o, n); } STRIP.splice(0, 99, ...k.strips); SAIL_AREA = STRIP.reduce((s, q) => s + q.A, 0); FULL = voxels(13, 5); LITE = voxels(7, 3); for (const f of HOOK) f(k); return k; }
 // Where along the chord the force acts, against angle of attack, from our airflow solver with a 9% belly (tools/test_helm.mjs repeats it). A curved sail is pushed near its
 // middle at small angles, moves forward to about 40% as it is sheeted in, and back to the middle when the wind is square on.
 const CPt = [[0, .68], [4, .64], [8, .555], [12, .495], [16, .46], [20, .44], [25, .425], [35, .41], [50, .445], [70, .48], [90, .52]];
@@ -123,7 +127,7 @@ export class Boat {
       if (Wy < .05) { const k = clamp((.05 - Wy) / .25, 0, 1), nx = sB, nz = cB, vn = vx * nx + vz * nz, f = -(260 * vn + 600 * vn * Math.abs(vn)) * s.A * k; const fx = f * nx, fz = f * nz; add(fx, 0, fz, x, y, z); sailWet += k / NS; st.a = 0; st.v = 0; st.f = [fx, 0, fz]; continue; }
       const pr = profile(Wy), a0 = inv(wa[0] * pr, 0, wa[1] * pr), rx = a0[0] - vx, rz = a0[2] - vz, sp2 = rx * rx + rz * rz, sp = Math.sqrt(sp2) || 1e-6; // flow in the sail's own cross-section
       const ux = rx / sp, uz = rz / sp, dt_ = ux * -cB + uz * sB, dn = ux * sB + uz * cB; // along chord (toward leech), normal
-      const inc = Math.atan2(dn, dt_), ia = Math.abs(inc) / D2R; ac += inc * s.A; sailCoef(ia, K.badTack && dn > 0, C, this.belly); // a Sunfish's sail rides on the port side of the mast: flow pushing it to starboard presses it on the mast
+      const inc = Math.atan2(dn, dt_), ia = Math.abs(inc) / D2R; ac += inc * s.A; sailCoef(ia, K.badTack && dn > 0, C, K.vang ? this.belly : 0); // a Sunfish's sail rides on the port side of the mast: flow pushing it to starboard presses it on the mast
       const Q = .5 * RHOA * sp2 * s.A, sg = dn >= 0 ? 1 : -1, fl = clamp(this.fill * sg, 0, 1), L = Q * C[0] * (.25 + .75 * fl), D = Q * C[1];
       let nx2 = -uz, nz2 = ux; if (nx2 * sB + nz2 * cB < 0 !== sg < 0) { nx2 = -nx2; nz2 = -nz2; } const fx = D * ux + L * nx2, fz = D * uz + L * nz2; st.a = inc / D2R; st.v = sp; st.f = [fx, 0, fz];
       const mm = s.le + s.c * (ia > 90 ? 1 - cp(180 - ia) : cp(ia)); sFx += fx; sFz += fz; tq += mm * (fx * sB + fz * cB); ld += (fx * sB + fz * cB);

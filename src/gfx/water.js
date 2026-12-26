@@ -1,9 +1,17 @@
-import * as THREE from 'three'; import { U, GLSL, FSQ, pass, rt, mat, half } from './common.js'; import { rng, NT } from '../wind.js'; import { NW } from '../waves.js'; import { foamTexture } from './foam.js';
-export const HULL_GLSL = /* glsl */`
+import * as THREE from 'three'; import { U, GLSL, FSQ, pass, rt, mat, half } from './common.js'; import { rng, NT } from '../wind.js'; import { NW } from '../waves.js'; import { DIM, KIND, hull } from '../boat.js'; import { foamTexture } from './foam.js';
+// The hull's outline for the shaders, so that the water stops at the boat's side. A Sunfish's has a formula; a Laser's is read off its lines at 33 points
+const SUNFISH_GLSL = /* glsl */`
 float hBeam(float x){float t=(x+2.095)/4.19;if(t<0.||t>1.)return 0.;return t<.46?.285+.335*sin(1.5707963*pow(t/.46,1.52)):.62*pow(max(0.,1.-pow((t-.46)/.54,2.15)),.84);}
 float hWall(float x){float b=hBeam(x);return b-min(.038,b*.4);}
 float hDeck(float x){float t=(x+2.095)/4.19;return .266+.092*pow(max(0.,(t-.35)/.65),1.7)-.070*pow(max(0.,(.45-t)/.45),1.3);}
 `;
+const tabled = () => { const n = 33, L = DIM.L / 2, f = v => (Math.round(v * 1e4) / 1e4).toFixed(4), arr = g => `float[${n}](${Array.from({ length: n }, (_, i) => f(g(-L + 2 * L * i / (n - 1)))).join()})`; return `const float HB[${n}]=${arr(hull.beam)};const float HD[${n}]=${arr(hull.deck)};
+float hAt(float x,out int i){float t=clamp((x/${f(L)}+1.)*${f((n - 1) / 2)},0.,${f(n - 1.001)});i=int(t);return t-float(i);}
+float hBeam(float x){if(abs(x)>${f(L)})return 0.;int i;float t=hAt(x,i);return mix(HB[i],HB[i+1],t);}
+float hWall(float x){float b=hBeam(x);return b-min(.012,b*.3);}
+float hDeck(float x){int i;float t=hAt(x,i);return mix(HD[i],HD[i+1],t);}
+`; };
+export const hullGLSL = () => KIND.id === 'sunfish' ? SUNFISH_GLSL : tabled();
 const TB = 17.3, NB = 36, WN = 256, WC = .15;
 // short chop, too small to move the boat but essential to how water looks
 class Chop {
@@ -32,7 +40,7 @@ export class Water {
     this.shD = new Uint16Array(SG.nx * SG.nz * 4); const st = new THREE.DataTexture(this.shD, SG.nx, SG.nz, THREE.RGBAFormat, THREE.HalfFloatType); st.minFilter = st.magFilter = THREE.LinearFilter; U.uShel.value = st; this.sv = -1;
     // wake
     const wo = { type: THREE.HalfFloatType }; this.w0 = rt(WN, WN, wo); this.w1 = rt(WN, WN, wo); this.wc = [0, 0]; this.pose = null; this.wAcc = 0;
-    this.mW = new THREE.ShaderMaterial({ vertexShader: FSQ, depthTest: false, depthWrite: false, uniforms: { s: { value: null }, G: { value: iKernel() }, sh: { value: new THREE.Vector2() }, c: { value: new THREE.Vector2() }, m0: { value: new THREE.Vector4() }, m1: { value: new THREE.Vector4() }, k: { value: new THREE.Vector4() }, o0: { value: Array.from({ length: 3 }, () => new THREE.Vector4(1e4, 0, 1, 0)) }, o1: { value: Array.from({ length: 3 }, () => new THREE.Vector4(1e4, 0, 1, 0)) }, ok: { value: Array.from({ length: 3 }, () => new THREE.Vector2()) }, on: { value: 0 }, uTime: U.uTime }, fragmentShader: HULL_GLSL + /* glsl */`
+    this.mW = new THREE.ShaderMaterial({ vertexShader: FSQ, depthTest: false, depthWrite: false, uniforms: { s: { value: null }, G: { value: iKernel() }, sh: { value: new THREE.Vector2() }, c: { value: new THREE.Vector2() }, m0: { value: new THREE.Vector4() }, m1: { value: new THREE.Vector4() }, k: { value: new THREE.Vector4() }, o0: { value: Array.from({ length: 3 }, () => new THREE.Vector4(1e4, 0, 1, 0)) }, o1: { value: Array.from({ length: 3 }, () => new THREE.Vector4(1e4, 0, 1, 0)) }, ok: { value: Array.from({ length: 3 }, () => new THREE.Vector2()) }, on: { value: 0 }, uTime: U.uTime }, fragmentShader: hullGLSL() + /* glsl */`
 varying vec2 vUv;uniform sampler2D s;uniform float G[49];uniform vec2 sh,c;uniform vec4 m0,m1,k;uniform float uTime;uniform vec4 o0[3],o1[3];uniform vec2 ok[3];uniform int on;
 float h1(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 vec2 loc(vec2 p,vec4 m){vec2 d=p-m.xy;return vec2(d.x*m.z+d.y*m.w,-d.x*m.w+d.y*m.z);}
@@ -53,7 +61,7 @@ uniform sampler2D uA0,uShel,uSdf,uWk;uniform vec4 uShB,uSea;uniform vec3 uSdB;un
 float lap(vec2 p){return sin(uTime*1.45+sin(p.x*.11+p.y*.05)*2.1+sin(p.y*.09-p.x*.04)*1.8);}
 float shoreWaves(vec2 p){float s=textureLod(uShel,(p-uShB.xy)/uShB.zw,0.).g;if(uSea.x>.5)s=min(s*uSea.y,1.5)*clamp(.06-textureLod(uSdf,((p-uSdB.xy)/uSdB.z+.5)/uSdN,0.).g*uSea.z,0.,1.);return s;}
 void main(){float r=position.x;vec2 P=uCen+r*position.yz;float cell=max(r*uGrid.x,(r+2.2)*uGrid.y),lod=max(0.,log2(cell/uTexel)+.4);vec4 a=textureLod(uA0,P/uSea.w,lod);float s=shoreWaves(P);vec2 wq=(P-uWc.xy)/uWc.z+.5;float wk=0.;if(wq.x>0.&&wq.y>0.&&wq.x<1.&&wq.y<1.&&cell<1.2)wk=textureLod(uWk,wq,0.).x*smoothstep(1.2,.5,cell);
- vH=a.x*s;vP=P;vW=vec3(P.x+a.y*s*.75,vH+wk,P.y+a.z*s*.75);if(uSea.x>.5){float y=textureLod(uSdf,((P-uSdB.xy)/uSdB.z+.5)/uSdN,0.).g;if(y>-1.5)vW.y+=.07*(lap(P)+.6)*exp(min(0.,y)*3.);}gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`, HULL_GLSL + /* glsl */`
+ vH=a.x*s;vP=P;vW=vec3(P.x+a.y*s*.75,vH+wk,P.y+a.z*s*.75);if(uSea.x>.5){float y=textureLod(uSdf,((P-uSdB.xy)/uSdB.z+.5)/uSdN,0.).g;if(y>-1.5)vW.y+=.07*(lap(P)+.6)*exp(min(0.,y)*3.);}gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`, hullGLSL() + /* glsl */`
 uniform sampler2D uA0,uA1,uB1,uWk,uRef,uFm,uFo;uniform float uCap;uniform vec4 uWc;uniform mat4 uRM,uBI[8];uniform vec2 uBP[8];uniform int uBN;uniform vec2 uFov,uFwd;uniform float uHs,uRefOn,uTexel,uYm;varying vec3 vW;varying vec2 vP;varying float vH;
 void main(){for(int i=0;i<8;i++){if(i>=uBN)break;vec2 e=vW.xz-uBP[i];if(dot(e,e)>5.5)continue;vec3 bq=(uBI[i]*vec4(vW,1.)).xyz;float hb=hWall(bq.x);if(hb>0.&&abs(bq.z)<hb-.010&&bq.y>.02&&bq.y<hDeck(bq.x)+.02)discard;}
  vec2 P=vP;vec3 D=vW-uCam;float dist=length(D);vec3 V=-D/dist;vec3 sh=shelter(P);float lw=localWind(P),gn=gustN(P);float rip=smoothstep(.5,6.2,lw)*(.65+.05*lw);

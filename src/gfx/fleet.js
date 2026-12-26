@@ -1,16 +1,16 @@
 // The other boats in a race, with their name tags, and the start line with a flagged buoy at each end.
-import * as THREE from 'three'; import { BoatModel } from './boatmodel.js'; import { Geo, M, worldMat } from './build.js'; import { marker } from './village.js';
+import * as THREE from 'three'; import { BoatModel } from './boatmodel.js'; import { Geo, M, worldMat } from './build.js'; import { marker } from './village.js'; import { KIND } from '../boat.js';
 function tag(name, css) { // a small label that stays the same size on screen
   const c = document.createElement('canvas'), x = c.getContext('2d'), F = '600 40px Barlow,sans-serif'; x.font = F; const w = c.width = Math.ceil(x.measureText(name).width) + 40; c.height = 56; x.font = F; x.fillStyle = 'rgba(9,27,41,.62)'; x.beginPath(); x.roundRect(0, 0, w, 56, 12); x.fill(); x.fillStyle = css; x.fillRect(0, 48, w, 8); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(name, w / 2, 26);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, sizeAttenuation: false })); s.w = w / 56; s.renderOrder = 40; s.center.set(.5, 0); return s;
 }
 export class Fleet {
   constructor(W, race) {
-    this.W = W; this.race = race; this.over = new THREE.Group(); this.list = race.all.filter(q => q !== race.me).map(q => { const m = new BoatModel(W.Q, { fleet: true, col1: q.col1, col2: q.col2, pfd: q.pfd }), t = tag(q.name, q.css); W.scene.add(m.g); this.over.add(t); return { q, m, t, b: q.boat }; });
+    this.W = W; this.race = race; this.over = new THREE.Group(); this.list = race.all.filter(q => q !== race.me).map(q => { const m = new BoatModel(W.Q, { fleet: true, col1: q.col1, col2: q.col2, pfd: q.pfd, num: 11 + (q.name.length * 37 + q.col1) % 88 }), t = tag(q.name, q.css); W.scene.add(m.g); this.over.add(t); return { q, m, t, b: q.boat }; });
     W.scene.add(this.over); W.noReflect.push(this.over);
   }
   update(dt, cam, t) {
-    const C = cam.position, k = cam.fov / 50; for (const f of this.list) { const p = f.b.p, R = f.b.R, d = f.m.far = Math.hypot(p[0] - C.x, p[1] - C.y, p[2] - C.z); f.m.update(dt, f.b, 'x'); f.m.g.updateMatrixWorld(true); const up = f.b.state === 'sail' ? 5.9 : 1.6; f.t.position.set(p[0] + R[1] * up, p[1] + Math.max(1.4, R[4] * up) + .15 + d * .004, p[2] + R[7] * up); const s = .030 * k * (d > 90 ? .82 : 1); f.t.scale.set(s * f.t.w, s, 1); f.t.material.opacity = Math.min(1, Math.max(0, (d - 7) / 5)) * (d > 260 ? .7 : 1); }
+    const C = cam.position, k = cam.fov / 50; for (const f of this.list) { const p = f.b.p, R = f.b.R, d = f.m.far = Math.hypot(p[0] - C.x, p[1] - C.y, p[2] - C.z); f.m.update(dt, f.b, 'x'); f.m.g.updateMatrixWorld(true); const up = f.b.state === 'sail' ? KIND.tall : 1.6; f.t.position.set(p[0] + R[1] * up, p[1] + Math.max(1.4, R[4] * up) + .15 + d * .004, p[2] + R[7] * up); const s = .030 * k * (d > 90 ? .82 : 1); f.t.scale.set(s * f.t.w, s, 1); f.t.material.opacity = Math.min(1, Math.max(0, (d - 7) / 5)) * (d > 260 ? .7 : 1); }
   }
   dispose() { const { W } = this, kill = o => o.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material) { if (m.material.map) m.material.map.dispose(); m.material.dispose(); } }); for (const f of this.list) { W.scene.remove(f.m.g); kill(f.m.g); } W.scene.remove(this.over); kill(this.over); W.noReflect.splice(W.noReflect.indexOf(this.over), 1); W.fleet = null; }
 }
