@@ -8,6 +8,7 @@ export const U = {
   uSh: v(null), uShM: v(new THREE.Matrix4()), uShOn: v(0), uCloudOff: v(new THREE.Vector2()), uSdf: v(null), uCloud: v(null), uUnder: v(1),
   // the place: what the shelter map and the shore map cover, how fast light fades with depth, and uSea: 1 on salt water, share of the waves that reaches a spot, what limits them in the shallows, size of the wave pattern
   uShB: v(new THREE.Vector4(-344, -424, 768, 1008)), uSdB: v(new THREE.Vector3(-340, -420, 2.5)), uSdN: v(new THREE.Vector2(305, 401)), uExt: v(new THREE.Vector3(4.25, 2.375, 3.125)), uRp: v(Array.from({ length: 8 }, () => new THREE.Vector4())), uRn: v(0) /* rings where a fish came up: x, z, age, strength */, uSea: v(new THREE.Vector4(0, 1, 0, 113)),
+  uBI: v(Array.from({ length: 8 }, () => new THREE.Matrix4())), uBP: v(Array.from({ length: 8 }, () => new THREE.Vector2(1e4, 0))), uBN: v(1), // the boats: from the world to each one's own axes, where she is, and how many
 };
 // colour of the light scattered back out of deep water
 export const BODY = [.0115, .0285, .0265];

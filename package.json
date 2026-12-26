@@ -16,6 +16,7 @@
     "test:air": "node tools/test_air.mjs",
     "test:waves": "node tools/test_waves.mjs",
     "test:helm": "node tools/test_helm.mjs",
+    "test:deck": "node tools/test_deckwater.mjs && BOAT=laser node tools/test_deckwater.mjs",
     "test:capsize": "node tools/test_capsize.mjs 6",
     "test:page": "node tools/live.mjs plain",
     "test:course": "node tools/test_course.mjs",
